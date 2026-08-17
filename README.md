@@ -1,5 +1,10 @@
 # carservice-api
 
+[![Java](https://img.shields.io/badge/Java-17-b07219)](https://openjdk.org/projects/jdk/17/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Tests](https://img.shields.io/badge/tests-30%20passing-brightgreen)](#running-it)
+[![OpenAPI](https://img.shields.io/badge/docs-Swagger%20UI-85EA2D?logo=swagger&logoColor=black)](#api)
+
 A REST API for managing a car service / auto workshop: customers, vehicles, a
 service catalog, work orders with a mechanic-assignment and status workflow,
 and invoicing. Built with Spring Boot 3, Spring Data JPA, and MySQL, with a
