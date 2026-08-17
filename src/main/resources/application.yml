@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: carservice-api
+  profiles:
+    active: h2
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    rs.milutinovic.carservice: INFO
