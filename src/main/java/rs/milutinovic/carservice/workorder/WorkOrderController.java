@@ -1,5 +1,7 @@
 package rs.milutinovic.carservice.workorder;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -15,11 +17,13 @@ import java.net.URI;
 @RestController
 @RequestMapping("/api/work-orders")
 @RequiredArgsConstructor
+@Tag(name = "Work Orders", description = "RECEIVED -> IN_PROGRESS -> COMPLETED/CANCELLED status workflow")
 public class WorkOrderController {
 
     private final WorkOrderService workOrderService;
 
     @PostMapping
+    @Operation(summary = "Open a work order", description = "Created in RECEIVED status.")
     public ResponseEntity<WorkOrderResponse> create(@Valid @RequestBody CreateWorkOrderRequest request) {
         WorkOrder created = workOrderService.create(request);
         return ResponseEntity.created(URI.create("/api/work-orders/" + created.getId()))
@@ -38,11 +42,13 @@ public class WorkOrderController {
     }
 
     @PostMapping("/{id}/mechanic")
+    @Operation(summary = "Assign a mechanic", description = "422 if the mechanic is inactive or the work order is already terminal.")
     public WorkOrderResponse assignMechanic(@PathVariable Long id, @Valid @RequestBody AssignMechanicRequest request) {
         return WorkOrderResponse.from(workOrderService.assignMechanic(id, request.mechanicId()));
     }
 
     @PostMapping("/{id}/items")
+    @Operation(summary = "Add a service item", description = "Snapshots the service's current catalog price onto the line item.")
     public WorkOrderResponse addItem(@PathVariable Long id, @Valid @RequestBody AddItemRequest request) {
         return WorkOrderResponse.from(workOrderService.addItem(id, request));
     }
@@ -53,6 +59,8 @@ public class WorkOrderController {
     }
 
     @PostMapping("/{id}/status")
+    @Operation(summary = "Advance the status state machine",
+            description = "422 on an illegal transition, a missing mechanic before IN_PROGRESS, or no items before COMPLETED.")
     public WorkOrderResponse changeStatus(@PathVariable Long id, @Valid @RequestBody ChangeStatusRequest request) {
         return WorkOrderResponse.from(workOrderService.changeStatus(id, request.status()));
     }

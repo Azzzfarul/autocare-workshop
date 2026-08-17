@@ -1,5 +1,6 @@
 package rs.milutinovic.carservice.mechanic;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -16,6 +17,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/mechanics")
 @RequiredArgsConstructor
+@Tag(name = "Mechanics")
 public class MechanicController {
 
     private final MechanicService mechanicService;

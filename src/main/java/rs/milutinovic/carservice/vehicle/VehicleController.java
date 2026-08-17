@@ -1,5 +1,7 @@
 package rs.milutinovic.carservice.vehicle;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -16,11 +18,13 @@ import java.net.URI;
 @RestController
 @RequestMapping("/api/vehicles")
 @RequiredArgsConstructor
+@Tag(name = "Vehicles")
 public class VehicleController {
 
     private final VehicleService vehicleService;
 
     @PostMapping
+    @Operation(summary = "Register a vehicle", description = "409 on a duplicate VIN or license plate.")
     public ResponseEntity<VehicleResponse> create(@Valid @RequestBody VehicleRequest request) {
         Vehicle created = vehicleService.create(request);
         return ResponseEntity.created(URI.create("/api/vehicles/" + created.getId()))

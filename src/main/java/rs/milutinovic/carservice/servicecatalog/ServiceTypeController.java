@@ -1,5 +1,6 @@
 package rs.milutinovic.carservice.servicecatalog;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -15,6 +16,7 @@ import java.net.URI;
 @RestController
 @RequestMapping("/api/service-types")
 @RequiredArgsConstructor
+@Tag(name = "Service Catalog")
 public class ServiceTypeController {
 
     private final ServiceTypeService serviceTypeService;

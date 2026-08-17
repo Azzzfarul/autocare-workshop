@@ -16,6 +16,7 @@ untested skills.
 - Java 17, Spring Boot 3.5
 - Spring Data JPA / Hibernate, MySQL 8 (Flyway-migrated), H2 for local dev/tests
 - Bean Validation, a `@RestControllerAdvice` global error handler
+- springdoc-openapi (Swagger UI / OpenAPI 3.1)
 - JUnit 5, Mockito, AssertJ, MockMvc
 - Docker / docker-compose, GitHub Actions CI
 
@@ -88,6 +89,9 @@ tests — including a full lifecycle test that drives a work order through
 every endpoint from creation to a paid invoice against a real (H2) database.
 
 ## API
+
+Interactive docs (Swagger UI) are at `/swagger-ui/index.html` once the app is
+running, backed by the OpenAPI 3.1 spec at `/v3/api-docs`.
 
 All endpoints are under `/api`. Selected highlights:
 
