@@ -1,125 +1,104 @@
-# carservice-api
+# AutoCare Workshop
 
-[![Java](https://img.shields.io/badge/Java-17-b07219)](https://openjdk.org/projects/jdk/17/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
-[![Tests](https://img.shields.io/badge/tests-30%20passing-brightgreen)](#running-it)
-[![OpenAPI](https://img.shields.io/badge/docs-Swagger%20UI-85EA2D?logo=swagger&logoColor=black)](#api)
+A car service workshop management system for **WIF3006 Component-Based Software Engineering (Group 10)**.
+The same system is built twice, with two component models:
 
-A REST API for managing a car service / auto workshop: customers, vehicles, a
-service catalog, work orders with a mechanic-assignment and status workflow,
-and invoicing. Built with Spring Boot 3, Spring Data JPA, and MySQL, with a
-full Flyway-managed schema and a layered test suite (unit + Mockito + full
-MockMvc integration).
+- **Spring Boot** (`spring-boot-app/`): the full web app with a database and web pages.
+- **OSGi** (`osgi-app/`): each module is an OSGi bundle, run on Apache Felix and used from the Gogo shell.
 
-This is a from-scratch reimplementation of the domain from my B.Sc. thesis
-project (a PHP/MySQL car-service platform) on a modern Java/Spring stack, to
-go with a Serbian junior backend interview process rather than a page of
-untested skills.
+Built on [carservice-api](https://github.com/umilutinovic25-hash/carservice-api) by Uroš Milutinović.
+The original README is kept in [`spring-boot-app/README-base-app.md`](spring-boot-app/README-base-app.md).
 
-## Stack
-
-- Java 17, Spring Boot 3.5
-- Spring Data JPA / Hibernate, MySQL 8 (Flyway-migrated), H2 for local dev/tests
-- Bean Validation, a `@RestControllerAdvice` global error handler
-- springdoc-openapi (Swagger UI / OpenAPI 3.1)
-- JUnit 5, Mockito, AssertJ, MockMvc
-- Docker / docker-compose, GitHub Actions CI
-
-## Domain model
+## Project structure
 
 ```
-Customer 1---* Vehicle 1---* WorkOrder *---1 Mechanic
-                                |
-                                *---* ServiceType   (via WorkOrderItem, price-snapshotted)
-                                |
-                                1---1 Invoice
+autocare-workshop/
+├── spring-boot-app/          Spring Boot version (web UI + REST API + database)
+│   └── src/main/java/rs/milutinovic/carservice/
+│       ├── customer/, vehicle/       Module 1
+│       ├── appointment/              Module 2 (new)
+│       ├── workorder/, mechanic/     Module 3
+│       ├── inventory/                Module 4 (new)
+│       ├── invoice/                  Module 5
+│       ├── servicecatalog/           existing, shared (used by Modules 2 and 3)
+│       └── web/                      home page
+└── osgi-app/                 OSGi version
+    ├── autocare-common/              shared API (ModuleInfo) + autocare:modules command
+    ├── autocare-customer/            Module 1 bundle
+    ├── autocare-appointment/         Module 2 bundle
+    ├── autocare-workorder/           Module 3 bundle
+    ├── autocare-inventory/           Module 4 bundle
+    ├── autocare-billing/             Module 5 bundle
+    └── autocare-app/                 packs everything into one runnable jar
 ```
 
-- **Customer** — contact details; can't be deleted while they still have vehicles on file.
-- **Vehicle** — belongs to a customer; VIN and license plate are unique.
-- **ServiceType** — the service catalog (oil change, brake pads, ...) with a base price.
-- **Mechanic** — must be `active` to be assigned to a work order.
-- **WorkOrder** — the core entity. Owns a status state machine and a list of
-  `WorkOrderItem`s (each item snapshots the service's price at the time it was
-  added, so later catalog price changes don't retroactively change an open
-  work order).
-- **Invoice** — generated once a work order is `COMPLETED`; totals are summed
-  from the work order's line items, not recomputed from the live catalog.
+## Who owns what
 
-### Work order status machine
+| Module | Owner | Spring Boot packages | Web page | OSGi bundle |
+|---|---|---|---|---|
+| 1. Customer & Vehicle Management | Azfarul | `customer`, `vehicle` | `/customers` | `autocare-customer` |
+| 2. Appointment Booking & Scheduling | Insyirah | `appointment` | `/appointments` | `autocare-appointment` |
+| 3. Work Order & Mechanic Workflow | Dong Mingkang | `workorder`, `mechanic` | `/work-orders` | `autocare-workorder` |
+| 4. Parts Inventory & Procurement | Yong Yew Sing | `inventory` | `/inventory` | `autocare-inventory` |
+| 5. Billing, Payment & Reports | Neha | `invoice` | `/billing` | `autocare-billing` |
+
+Each module page is a placeholder for now (`<package>/web/*PageController.java`). Replace it with your real pages.
+
+## What you need
+
+- **JDK 17 or newer** (check with `java -version`)
+- Nothing else: Maven comes with the project (`mvnw` / `mvnw.cmd`)
+
+On Windows use `mvnw.cmd`. On Mac or Linux use `./mvnw`.
+
+## Run the Spring Boot app
 
 ```
-RECEIVED --> IN_PROGRESS --> COMPLETED
-   |              |
-   v              v
-CANCELLED     CANCELLED
+cd spring-boot-app
+mvnw.cmd spring-boot:run
 ```
 
-`COMPLETED` and `CANCELLED` are terminal — no further transitions, no adding
-or removing items, no reassigning the mechanic. Moving to `IN_PROGRESS`
-requires a mechanic to already be assigned; moving to `COMPLETED` requires at
-least one service item. This is enforced inside the `WorkOrder` entity itself
-(`WorkOrder#transitionTo`), not scattered across the service layer, so the
-invariant can't be bypassed by a new code path later.
+Then open:
 
-## Running it
+- Web app: http://localhost:8080
+- API docs (Swagger): http://localhost:8080/swagger-ui.html
+- Database console: http://localhost:8080/h2-console (JDBC URL `jdbc:h2:mem:carservice`, user `sa`, no password)
 
-**Quickest path — H2, no setup:**
+The database is in memory, so data resets every time the app restarts.
 
-```bash
-./mvnw spring-boot:run
+Run the tests with `mvnw.cmd test`.
+
+## Run the OSGi app
+
+```
+cd osgi-app
+mvnw.cmd package
+java -jar autocare-app/target/autocare.jar
 ```
 
-Starts on `localhost:8080` with an in-memory H2 database (console at
-`/h2-console`), schema created from the JPA mappings. Nothing to install.
+You get a `g!` prompt (the Gogo shell). Useful commands:
 
-**With MySQL, via Docker Compose:**
+| Command | What it does |
+|---|---|
+| `autocare:modules` | List the AutoCare modules that are running |
+| `lb` | List all bundles with their IDs |
+| `stop <id>` / `start <id>` | Stop or start a bundle (try it on a module, then run `autocare:modules` again) |
+| `scr:list` | List Declarative Services components |
 
-```bash
-docker compose up --build
-```
+Press `Ctrl+C` to quit.
 
-Runs the app against a real MySQL 8 container with the Flyway migrations in
-`src/main/resources/db/migration` applied on startup.
+## Rules for working together
 
-**Tests:**
+1. **Only change files in your own module** (your packages, your templates folder, your bundle).
+2. **Shared files belong to Azfarul**: `pom.xml` files, `templates/fragments/layout.html`, `web/HomeController.java`, `autocare.bndrun`, this README. Ask before changing them.
+3. **Keep base-app code as it is** unless your module modifies it on purpose (for example Module 3's status flow or Module 5's invoices). Mark what you changed, because the report has to show existing vs new work.
+4. **Web pages**: use the shared layout (copy `coming-soon.html` as a starting point) and put your templates in `src/main/resources/templates/<your-package>/`.
+5. **OSGi bundles**: public interfaces and models go in an exported `api` package; implementations go in `internal`. Store data in memory (for example a `ConcurrentHashMap`). To use another module, depend on its `api` package and get its service with `@Reference`.
 
-```bash
-./mvnw test
-```
+## Git workflow
 
-30 tests: enum transition-matrix tests, entity-level business-rule tests,
-Mockito-based service tests, and two `@SpringBootTest` + MockMvc integration
-tests — including a full lifecycle test that drives a work order through
-every endpoint from creation to a paid invoice against a real (H2) database.
-
-## API
-
-Interactive docs (Swagger UI) are at `/swagger-ui/index.html` once the app is
-running, backed by the OpenAPI 3.1 spec at `/v3/api-docs`.
-
-All endpoints are under `/api`. Selected highlights:
-
-| Method | Path | Notes |
-|---|---|---|
-| `POST` | `/customers` | 409 on duplicate email |
-| `DELETE` | `/customers/{id}` | 422 if the customer still has vehicles |
-| `POST` | `/vehicles` | 409 on duplicate VIN or plate |
-| `POST` | `/work-orders` | creates a `RECEIVED` work order for a vehicle |
-| `POST` | `/work-orders/{id}/items` | attach a catalog service, price-snapshotted |
-| `POST` | `/work-orders/{id}/mechanic` | 422 if the mechanic is inactive |
-| `POST` | `/work-orders/{id}/status` | drives the state machine, 422 on illegal transitions |
-| `POST` | `/work-orders/{id}/invoice` | 422 unless `COMPLETED`; 409 if already invoiced |
-| `POST` | `/invoices/{id}/pay` | marks paid, stamps `paidAt` |
-
-Errors are a consistent JSON shape (`ApiError`): timestamp, status, message,
-request path, and a `fieldErrors` array for validation failures.
-
-## Why these choices
-
-- **Flyway on MySQL, `ddl-auto=create-drop` on H2** — production schema is
-  explicit and reviewable, while tests don't pay for migration bookkeeping.
-- **Price snapshots on `WorkOrderItem`** — a work order's total shouldn't
-  silently change because the shop raised its oil-change price last week.
-- **State machine lives on the entity, not the service** — `WorkOrder` can't
-  be pushed into an invalid state no matter which code path touches it.
+1. Pull the latest `main` before you start: `git pull origin main`
+2. Work on your own branch, for example `module-2-appointment`
+3. Commit often with clear messages, for example `Module 2: add reschedule appointment`
+4. Push your branch and open a pull request into `main`. Azfarul reviews and merges.
+5. Make sure `mvnw.cmd test` passes before opening a pull request.

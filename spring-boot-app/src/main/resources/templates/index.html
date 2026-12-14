@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <h1 class="h3 mb-1">AutoCare Workshop</h1>
+    <p class="text-muted mb-4">Car service workshop management system. Choose a module to get started.</p>
+
+    <div class="row g-3">
+        <div class="col-md-6 col-lg-4" th:each="module : ${modules}">
+            <a class="card h-100 text-decoration-none module-card" th:href="@{${module.path}}">
+                <div class="card-body">
+                    <div class="small text-muted" th:text="'Module ' + ${module.number}">Module 1</div>
+                    <h2 class="h5 card-title text-body" th:text="${module.name}">Module name</h2>
+                    <p class="card-text text-muted" th:text="${module.summary}">Summary</p>
+                </div>
+                <div class="card-footer bg-transparent small text-muted" th:text="'Owner: ' + ${module.owner}">Owner</div>
+            </a>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

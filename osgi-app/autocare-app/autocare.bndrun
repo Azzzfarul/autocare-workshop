@@ -1,0 +1,21 @@
+# Runnable AutoCare OSGi application: Apache Felix + Declarative Services (SCR) + Gogo shell.
+#
+# When you add a new bundle, add its artifactId to -runrequires below and to the dependencies
+# in pom.xml. The bundle list is worked out automatically during the build.
+
+-runfw: org.apache.felix.framework;version='[7,8)'
+-runee: JavaSE-17
+-resolve.effective: active
+
+-runrequires: \
+	bnd.identity;id='autocare-common',\
+	bnd.identity;id='autocare-customer',\
+	bnd.identity;id='autocare-appointment',\
+	bnd.identity;id='autocare-workorder',\
+	bnd.identity;id='autocare-inventory',\
+	bnd.identity;id='autocare-billing',\
+	bnd.identity;id='org.apache.felix.scr',\
+	bnd.identity;id='org.apache.felix.gogo.shell',\
+	bnd.identity;id='org.apache.felix.gogo.command'
+
+-runbundles:

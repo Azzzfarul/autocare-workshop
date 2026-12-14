@@ -3,6 +3,10 @@ target/
 .idea/
 *.iml
 .vscode/
+.settings/
+.project
+.classpath
+bin/
 .DS_Store
 *.log
 HELP.md

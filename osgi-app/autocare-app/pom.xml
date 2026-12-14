@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.autocare</groupId>
+        <artifactId>autocare-osgi</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <!--
+        Packs every bundle below into one runnable jar: target/autocare.jar
+        Which bundles start is decided by autocare.bndrun.
+    -->
+    <artifactId>autocare-app</artifactId>
+    <packaging>pom</packaging>
+    <name>AutoCare Runnable App</name>
+
+    <dependencies>
+        <!-- Our bundles -->
+        <dependency>
+            <groupId>com.autocare</groupId>
+            <artifactId>autocare-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autocare</groupId>
+            <artifactId>autocare-customer</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autocare</groupId>
+            <artifactId>autocare-appointment</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autocare</groupId>
+            <artifactId>autocare-workorder</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autocare</groupId>
+            <artifactId>autocare-inventory</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.autocare</groupId>
+            <artifactId>autocare-billing</artifactId>
+        </dependency>
+
+        <!-- OSGi runtime -->
+        <dependency>
+            <groupId>org.apache.felix</groupId>
+            <artifactId>org.apache.felix.framework</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.felix</groupId>
+            <artifactId>org.apache.felix.scr</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.osgi</groupId>
+            <artifactId>org.osgi.service.component</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.osgi</groupId>
+            <artifactId>org.osgi.util.promise</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.osgi</groupId>
+            <artifactId>org.osgi.util.function</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.felix</groupId>
+            <artifactId>org.apache.felix.gogo.runtime</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.felix</groupId>
+            <artifactId>org.apache.felix.gogo.shell</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.felix</groupId>
+            <artifactId>org.apache.felix.gogo.command</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Works out which bundles are needed and builds the runnable jar target/autocare.jar -->
+            <plugin>
+                <groupId>biz.aQute.bnd</groupId>
+                <artifactId>bnd-export-maven-plugin</artifactId>
+                <configuration>
+                    <bndruns>
+                        <bndrun>autocare.bndrun</bndrun>
+                    </bndruns>
+                    <!-- Work out the bundle list from -runrequires before packing the jar -->
+                    <resolve>true</resolve>
+                    <failOnChanges>false</failOnChanges>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>export</id>
+                        <goals>
+                            <goal>export</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
