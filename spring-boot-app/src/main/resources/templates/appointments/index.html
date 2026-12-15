@@ -97,24 +97,33 @@
                     Book a Service Appointment
                 </div>
                 <div class="card-body">
-                    <form method="post" action="/appointments/book" class="row g-3">
+                    <form id="bookingForm" method="post" action="/appointments/book" class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label">Customer</label>
-                            <select name="customerId" class="form-select" required>
-                                <option th:each="c : ${customers}" th:value="${c.id}"
-                                        th:text="${c.firstName + ' ' + c.lastName}"></option>
-                            </select>
+                            <input type="text" id="customerSearch" list="customerOptions" class="form-control"
+                                   placeholder="Type to search customer..." autocomplete="off" required>
+                            <input type="hidden" name="customerId" id="customerIdHidden" required>
+                            <datalist id="customerOptions">
+                                <option th:each="c : ${customers}"
+                                        th:data-id="${c.id}"
+                                        th:value="${c.firstName + ' ' + c.lastName + ' (' + c.phone + ')'}"></option>
+                            </datalist>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Vehicle</label>
-                            <select name="vehicleId" class="form-select" required>
-                                <option th:each="v : ${vehicles}" th:value="${v.id}"
-                                        th:text="${v.licensePlate + ' (' + v.make + ' ' + v.model + ')'}"></option>
-                            </select>
+                            <input type="text" id="vehicleSearch" list="vehicleOptions" class="form-control"
+                                   placeholder="Type plate or car model..." autocomplete="off" required>
+                            <input type="hidden" name="vehicleId" id="vehicleIdHidden" required>
+                            <datalist id="vehicleOptions">
+                                <option th:each="v : ${vehicles}"
+                                        th:data-id="${v.id}"
+                                        th:value="${v.licensePlate + ' (' + v.make + ' ' + v.model + ')'}"></option>
+                            </datalist>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Service</label>
                             <select name="serviceTypeId" class="form-select" required>
+                                <option value="" disabled selected>-- Select a service --</option>
                                 <option th:each="s : ${services}" th:value="${s.id}"
                                         th:text="${s.name + ' ($' + s.basePrice + ')'}"></option>
                             </select>
@@ -122,6 +131,7 @@
                         <div class="col-md-6">
                             <label class="form-label">Service Bay</label>
                             <select name="bayId" class="form-select" required>
+                                <option value="" disabled selected>-- Select a bay --</option>
                                 <option th:each="b : ${bays}" th:value="${b.id}"
                                         th:text="${b.name + ' - ' + b.bayType}"></option>
                             </select>
@@ -133,6 +143,7 @@
                         <div class="col-md-4">
                             <label class="form-label">Time Slot</label>
                             <select name="timeSlot" class="form-select" required>
+                                <option value="" disabled selected>-- Select slot --</option>
                                 <option value="09:00">09:00</option>
                                 <option value="11:00">11:00</option>
                                 <option value="14:00">14:00</option>
@@ -142,7 +153,7 @@
                         <div class="col-md-4">
                             <label class="form-label">Mechanic (Optional)</label>
                             <select name="mechanicId" class="form-select">
-                                <option value="">-- Any --</option>
+                                <option value="">-- Any Available --</option>
                                 <option th:each="m : ${mechanics}" th:value="${m.id}"
                                         th:text="${m.firstName + ' ' + m.lastName}"></option>
                             </select>
@@ -246,6 +257,7 @@
                 </div>
                 <div class="col-md-3">
                     <select name="serviceTypeId" class="form-select" required>
+                        <option value="" disabled selected>-- Select service --</option>
                         <option th:each="s : ${services}" th:value="${s.id}" th:text="${s.name}"></option>
                     </select>
                 </div>
@@ -293,6 +305,32 @@
         </div>
     </div>
 </main>
+
+<script>
+    function bindSearchInput(searchInputId, datalistId, hiddenInputId) {
+        const searchInput = document.getElementById(searchInputId);
+        const datalist = document.getElementById(datalistId);
+        const hiddenInput = document.getElementById(hiddenInputId);
+
+        function syncId() {
+            const val = searchInput.value.trim();
+            const match = Array.from(datalist.options).find(opt => opt.value === val);
+            if (match) {
+                hiddenInput.value = match.getAttribute('data-id');
+                searchInput.setCustomValidity('');
+            } else {
+                hiddenInput.value = '';
+                searchInput.setCustomValidity(val ? 'Please choose a valid option from the list.' : '');
+            }
+        }
+
+        searchInput.addEventListener('input', syncId);
+        searchInput.addEventListener('change', syncId);
+    }
+
+    bindSearchInput('customerSearch', 'customerOptions', 'customerIdHidden');
+    bindSearchInput('vehicleSearch', 'vehicleOptions', 'vehicleIdHidden');
+</script>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
