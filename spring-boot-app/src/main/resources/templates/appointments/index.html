@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Appointments')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-0">Appointment Booking &amp; Scheduling</h1>
+            <small class="text-muted">Module 2 · Manage bookings, bay/mechanic availability, walk-ins, and work order conversion</small>
+        </div>
+    </div>
+
+    <!-- Flash Alerts -->
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- USE CASE 6: Appointment Reminders Banner -->
+    <div class="card border-warning mb-4" th:if="${!#lists.isEmpty(reminders)}">
+        <div class="card-header bg-warning text-dark fw-bold">
+            Upcoming Appointment Reminders (Next 48 Hours)
+        </div>
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center border-bottom py-2" th:each="r : ${reminders}">
+                <div>
+                    <strong th:text="${r.customer.firstName + ' ' + r.customer.lastName}"></strong>
+                    (<span th:text="${r.vehicle.licensePlate}"></span>) —
+                    <span th:text="${r.serviceType.name}"></span> on
+                    <span class="badge bg-dark" th:text="${r.appointmentDate + ' at ' + r.timeSlot}"></span>
+                </div>
+                <form th:action="@{/appointments/{id}/remind(id=${r.id})}" method="post">
+                    <button type="submit" class="btn btn-sm btn-outline-dark">Send Reminder</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- USE CASE 2: Check Bay & Mechanic Availability -->
+        <div class="col-md-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-primary text-white fw-bold">
+                    Check Bay &amp; Mechanic Availability
+                </div>
+                <div class="card-body">
+                    <form method="get" action="/appointments" class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Date</label>
+                            <input type="date" name="checkDate" class="form-control" th:value="${checkDate}" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Time Slot</label>
+                            <select name="checkSlot" class="form-select">
+                                <option value="09:00" th:selected="${checkSlot == '09:00'}">09:00</option>
+                                <option value="11:00" th:selected="${checkSlot == '11:00'}">11:00</option>
+                                <option value="14:00" th:selected="${checkSlot == '14:00'}">14:00</option>
+                                <option value="16:00" th:selected="${checkSlot == '16:00'}">16:00</option>
+                            </select>
+                        </div>
+                        <div class="col-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">Go</button>
+                        </div>
+                    </form>
+
+                    <h6>Available Bays (<span th:text="${#lists.size(availableBays)}"></span>):</h6>
+                    <ul class="list-group mb-3">
+                        <li class="list-group-item d-flex justify-content-between" th:each="b : ${availableBays}">
+                            <span th:text="${b.name}"></span>
+                            <small class="text-muted" th:text="${b.bayType}"></small>
+                        </li>
+                        <li class="list-group-item text-danger" th:if="${#lists.isEmpty(availableBays)}">No bays free</li>
+                    </ul>
+
+                    <h6>Available Mechanics (<span th:text="${#lists.size(availableMechanics)}"></span>):</h6>
+                    <ul class="list-group">
+                        <li class="list-group-item d-flex justify-content-between" th:each="m : ${availableMechanics}">
+                            <span th:text="${m.firstName + ' ' + m.lastName}"></span>
+                            <span class="badge bg-info text-dark" th:text="${m.specialization}"></span>
+                        </li>
+                        <li class="list-group-item text-danger" th:if="${#lists.isEmpty(availableMechanics)}">No mechanics free</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- USE CASE 1: Book a Service Appointment -->
+        <div class="col-md-7">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-success text-white fw-bold">
+                    Book a Service Appointment
+                </div>
+                <div class="card-body">
+                    <form id="bookingForm" method="post" action="/appointments/book" class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Customer</label>
+                            <input type="text" id="customerSearch" list="customerOptions" class="form-control"
+                                   placeholder="Type to search customer..." autocomplete="off" required>
+                            <input type="hidden" name="customerId" id="customerIdHidden" required>
+                            <datalist id="customerOptions">
+                                <option th:each="c : ${customers}"
+                                        th:data-id="${c.id}"
+                                        th:value="${c.firstName + ' ' + c.lastName + ' (' + c.phone + ')'}"></option>
+                            </datalist>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Vehicle</label>
+                            <input type="text" id="vehicleSearch" list="vehicleOptions" class="form-control"
+                                   placeholder="Type plate or car model..." autocomplete="off" required>
+                            <input type="hidden" name="vehicleId" id="vehicleIdHidden" required>
+                            <datalist id="vehicleOptions">
+                                <option th:each="v : ${vehicles}"
+                                        th:data-id="${v.id}"
+                                        th:value="${v.licensePlate + ' (' + v.make + ' ' + v.model + ')'}"></option>
+                            </datalist>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Service</label>
+                            <select name="serviceTypeId" class="form-select" required>
+                                <option value="" disabled selected>-- Select a service --</option>
+                                <option th:each="s : ${services}" th:value="${s.id}"
+                                        th:text="${s.name + ' ($' + s.basePrice + ')'}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Service Bay</label>
+                            <select name="bayId" class="form-select" required>
+                                <option value="" disabled selected>-- Select a bay --</option>
+                                <option th:each="b : ${bays}" th:value="${b.id}"
+                                        th:text="${b.name + ' - ' + b.bayType}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Date</label>
+                            <input type="date" name="appointmentDate" class="form-control" th:value="${checkDate}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Time Slot</label>
+                            <select name="timeSlot" class="form-select" required>
+                                <option value="" disabled selected>-- Select slot --</option>
+                                <option value="09:00">09:00</option>
+                                <option value="11:00">11:00</option>
+                                <option value="14:00">14:00</option>
+                                <option value="16:00">16:00</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Mechanic (Optional)</label>
+                            <select name="mechanicId" class="form-select">
+                                <option value="">-- Any Available --</option>
+                                <option th:each="m : ${mechanics}" th:value="${m.id}"
+                                        th:text="${m.firstName + ' ' + m.lastName}"></option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <input type="text" name="notes" class="form-control" placeholder="Notes (optional)">
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-success w-100">Confirm Booking</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- USE CASES 3 & 5: Scheduled Appointments (Reschedule, Cancel, Convert to Work Order) -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-dark text-white fw-bold">
+            Scheduled Appointments
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-secondary">
+                <tr>
+                    <th>ID</th>
+                    <th>Date &amp; Slot</th>
+                    <th>Customer &amp; Vehicle</th>
+                    <th>Service</th>
+                    <th>Bay / Mechanic</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="a : ${appointments}">
+                    <td th:text="${a.id}"></td>
+                    <td>
+                        <strong th:text="${a.appointmentDate}"></strong><br>
+                        <span class="badge bg-secondary" th:text="${a.timeSlot}"></span>
+                    </td>
+                    <td>
+                        <span th:text="${a.customer.firstName + ' ' + a.customer.lastName}"></span><br>
+                        <small class="text-muted" th:text="${a.vehicle.licensePlate}"></small>
+                    </td>
+                    <td th:text="${a.serviceType.name}"></td>
+                    <td>
+                        <span th:text="${a.bay.name}"></span><br>
+                        <small class="text-muted" th:text="${a.mechanic != null ? a.mechanic.firstName : 'Unassigned'}"></small>
+                    </td>
+                    <td>
+                        <span class="badge bg-primary" th:text="${a.status}"></span>
+                        <span th:if="${a.workOrderId != null}" class="badge bg-success"
+                              th:text="'WO #' + ${a.workOrderId}"></span>
+                    </td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1" th:if="${a.status.name() == 'CONFIRMED' || a.status.name() == 'SCHEDULED'}">
+                            <form th:action="@{/appointments/{id}/convert(id=${a.id})}" method="post">
+                                <button type="submit" class="btn btn-sm btn-success">Convert to WO</button>
+                            </form>
+                            <form th:action="@{/appointments/{id}/reschedule(id=${a.id})}" method="post" class="d-flex gap-1">
+                                <input type="date" name="newDate" class="form-control form-control-sm" required>
+                                <select name="newSlot" class="form-select form-select-sm">
+                                    <option value="09:00">09:00</option>
+                                    <option value="11:00">11:00</option>
+                                    <option value="14:00">14:00</option>
+                                    <option value="16:00">16:00</option>
+                                </select>
+                                <input type="hidden" name="newBayId" th:value="${a.bay.id}">
+                                <button type="submit" class="btn btn-sm btn-warning">Move</button>
+                            </form>
+                            <form th:action="@{/appointments/{id}/cancel(id=${a.id})}" method="post">
+                                <button type="submit" class="btn btn-sm btn-danger">Cancel</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(appointments)}">
+                    <td colspan="7" class="text-center text-muted py-3">No appointments booked yet.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- USE CASE 4: Walk-In Queue -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-info text-dark fw-bold">
+            Live Walk-In Queue
+        </div>
+        <div class="card-body">
+            <form method="post" action="/appointments/walk-ins" class="row g-2 mb-3">
+                <div class="col-md-3">
+                    <input type="text" name="customerName" class="form-control" placeholder="Customer Name" required>
+                </div>
+                <div class="col-md-2">
+                    <input type="text" name="phone" class="form-control" placeholder="Phone Number" required>
+                </div>
+                <div class="col-md-2">
+                    <input type="text" name="vehiclePlate" class="form-control" placeholder="Plate Number" required>
+                </div>
+                <div class="col-md-3">
+                    <select name="serviceTypeId" class="form-select" required>
+                        <option value="" disabled selected>-- Select service --</option>
+                        <option th:each="s : ${services}" th:value="${s.id}" th:text="${s.name}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-dark w-100">Add Walk-In</button>
+                </div>
+            </form>
+
+            <table class="table table-bordered align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>Queue #</th>
+                    <th>Customer</th>
+                    <th>Phone</th>
+                    <th>Plate</th>
+                    <th>Service</th>
+                    <th>Status</th>
+                    <th>Update</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="w : ${walkIns}">
+                    <td><strong th:text="${w.queueNumber}"></strong></td>
+                    <td th:text="${w.customerName}"></td>
+                    <td th:text="${w.phone}"></td>
+                    <td th:text="${w.vehiclePlate}"></td>
+                    <td th:text="${w.serviceType.name}"></td>
+                    <td><span class="badge bg-warning text-dark" th:text="${w.status}"></span></td>
+                    <td>
+                        <form th:action="@{/appointments/walk-ins/{id}/status(id=${w.id})}" method="post" class="d-flex gap-1">
+                            <select name="status" class="form-select form-select-sm">
+                                <option value="WAITING" th:selected="${w.status.name() == 'WAITING'}">WAITING</option>
+                                <option value="IN_SERVICE" th:selected="${w.status.name() == 'IN_SERVICE'}">IN_SERVICE</option>
+                                <option value="DONE" th:selected="${w.status.name() == 'DONE'}">DONE</option>
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(walkIns)}">
+                    <td colspan="7" class="text-center text-muted">Walk-in queue is empty.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script>
+    function bindSearchInput(searchInputId, datalistId, hiddenInputId) {
+        const searchInput = document.getElementById(searchInputId);
+        const datalist = document.getElementById(datalistId);
+        const hiddenInput = document.getElementById(hiddenInputId);
+
+        function syncId() {
+            const val = searchInput.value.trim();
+            const match = Array.from(datalist.options).find(opt => opt.value === val);
+            if (match) {
+                hiddenInput.value = match.getAttribute('data-id');
+                searchInput.setCustomValidity('');
+            } else {
+                hiddenInput.value = '';
+                searchInput.setCustomValidity(val ? 'Please choose a valid option from the list.' : '');
+            }
+        }
+
+        searchInput.addEventListener('input', syncId);
+        searchInput.addEventListener('change', syncId);
+    }
+
+    bindSearchInput('customerSearch', 'customerOptions', 'customerIdHidden');
+    bindSearchInput('vehicleSearch', 'vehicleOptions', 'vehicleIdHidden');
+</script>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
