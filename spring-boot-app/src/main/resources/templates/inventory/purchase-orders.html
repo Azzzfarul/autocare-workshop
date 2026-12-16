@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Purchase orders')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{inventory/_subnav :: subnav('purchase-orders')}"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card mb-3">
+                <div class="card-header fw-bold">New purchase order</div>
+                <div class="card-body">
+                    <form method="post" th:action="@{/inventory/purchase-orders}" class="row g-2">
+                        <div class="col-12">
+                            <select name="supplierId" class="form-select" required>
+                                <option th:each="s : ${suppliers}" th:value="${s.id}"
+                                        th:text="${s.name + ' (' + s.leadTimeDays + '-day delivery)'}"></option>
+                            </select>
+                        </div>
+                        <div class="col-12"><input name="notes" class="form-control" placeholder="Notes (optional)"></div>
+                        <div class="col-12"><button class="btn btn-primary w-100" type="submit">Create draft</button></div>
+                    </form>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-body">
+                    <p class="small text-muted">Or let the system draft orders for every low-stock part, one per preferred supplier.
+                        Parts that are already on an open order are skipped.</p>
+                    <form method="post" th:action="@{/inventory/purchase-orders/generate}">
+                        <button class="btn btn-outline-danger w-100" type="submit">Draft from low-stock alerts</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header fw-bold">Purchase orders</div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="table-light"><tr><th>PO</th><th>Supplier</th><th>Status</th><th>Expected</th><th class="text-end">Lines</th><th class="text-end">Total (RM)</th></tr></thead>
+                        <tbody>
+                        <tr th:each="po : ${purchaseOrders}">
+                            <td><a th:href="@{/inventory/purchase-orders/{id}(id=${po.id})}" th:text="${po.poNumber}"></a></td>
+                            <td th:text="${po.supplier.name}"></td>
+                            <td>
+                                <span class="badge bg-secondary" th:text="${po.status}"></span>
+                                <span class="badge bg-danger" th:if="${po.isOverdue(today)}">overdue</span>
+                            </td>
+                            <td class="small" th:text="${po.expectedDate}"></td>
+                            <td class="text-end" th:text="${#lists.size(po.lines)}"></td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(po.total(), 1, 'COMMA', 2, 'POINT')}"></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(purchaseOrders)}"><td colspan="6" class="text-muted">No purchase orders yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${part.partNumber})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{inventory/_subnav :: subnav('overview')}"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card mb-4">
+                <div class="card-header fw-bold" th:text="${part.partNumber}"></div>
+                <div class="card-body">
+                    <h2 class="h5" th:text="${part.name}"></h2>
+                    <dl class="row mb-0 small">
+                        <dt class="col-5">Category</dt><dd class="col-7" th:text="${part.category}"></dd>
+                        <dt class="col-5">Unit cost</dt><dd class="col-7" th:text="'RM ' + ${#numbers.formatDecimal(part.unitCost, 1, 2)}"></dd>
+                        <dt class="col-5">Selling price</dt><dd class="col-7" th:text="'RM ' + ${#numbers.formatDecimal(part.sellingPrice, 1, 2)}"></dd>
+                        <dt class="col-5">On hand</dt>
+                        <dd class="col-7"><span class="fw-bold" th:text="${part.quantityOnHand}"></span>
+                            <span class="badge bg-warning text-dark" th:if="${part.lowStock}">low stock</span></dd>
+                        <dt class="col-5">Reorder level / qty</dt><dd class="col-7" th:text="${part.reorderLevel} + ' / ' + ${part.reorderQuantity}"></dd>
+                        <dt class="col-5">Preferred supplier</dt>
+                        <dd class="col-7" th:text="${part.preferredSupplier != null} ? ${part.preferredSupplier.name} : 'none'"></dd>
+                    </dl>
+                </div>
+            </div>
+
+            <!-- UC1: car-model compatibility -->
+            <div class="card">
+                <div class="card-header fw-bold">Fits these vehicles</div>
+                <div class="card-body">
+                    <p th:if="${part.universal}" class="text-muted">This part is marked as fitting all vehicles.</p>
+                    <ul class="list-group mb-3" th:unless="${part.universal}">
+                        <li class="list-group-item d-flex justify-content-between align-items-center" th:each="c : ${part.compatibilities}">
+                            <span th:text="${c.label()}"></span>
+                            <form method="post" th:action="@{/inventory/parts/{id}/compatibility/{cid}/delete(id=${part.id},cid=${c.id})}">
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+                            </form>
+                        </li>
+                        <li class="list-group-item text-muted" th:if="${#lists.isEmpty(part.compatibilities)}">
+                            No models yet. This part cannot be used on any work order until you add one.</li>
+                    </ul>
+                    <form method="post" th:action="@{/inventory/parts/{id}/compatibility(id=${part.id})}" class="row g-2" th:unless="${part.universal}">
+                        <div class="col-6"><input name="make" class="form-control form-control-sm" placeholder="Make (e.g. Honda)" required></div>
+                        <div class="col-6"><input name="model" class="form-control form-control-sm" placeholder="Model (e.g. City)" required></div>
+                        <div class="col-4"><input name="yearFrom" type="number" min="1980" max="2100" class="form-control form-control-sm" placeholder="From" required></div>
+                        <div class="col-4"><input name="yearTo" type="number" min="1980" max="2100" class="form-control form-control-sm" placeholder="To" required></div>
+                        <div class="col-4"><button class="btn btn-sm btn-primary w-100" type="submit">Add</button></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header fw-bold">Stock ledger</div>
+                <div class="card-body p-0">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light"><tr><th>When</th><th>Type</th><th class="text-end">Change</th><th class="text-end">Balance</th><th>Reference</th></tr></thead>
+                        <tbody>
+                        <tr th:each="m : ${movements}">
+                            <td class="small" th:text="${#temporals.format(m.createdAt.atZone(T(java.time.ZoneId).systemDefault()), 'dd/MM/yyyy HH:mm')}"></td>
+                            <td class="small" th:text="${m.type}"></td>
+                            <td class="text-end" th:classappend="${m.quantityChange < 0} ? 'text-danger' : 'text-success'"
+                                th:text="${m.quantityChange > 0 ? '+' + m.quantityChange : m.quantityChange}"></td>
+                            <td class="text-end" th:text="${m.balanceAfter}"></td>
+                            <td class="small" th:text="${m.reference}"></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(movements)}"><td colspan="5" class="text-muted">No movements yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

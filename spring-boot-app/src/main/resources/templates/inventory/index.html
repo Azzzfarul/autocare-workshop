@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Inventory')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{inventory/_subnav :: subnav('overview')}"></div>
+
+    <!-- Summary tiles -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+            <div class="small text-muted">Parts in catalogue</div><div class="h4 mb-0" th:text="${#lists.size(parts)}">0</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+            <div class="small text-muted">Stock value (at cost)</div><div class="h4 mb-0" th:text="'RM ' + ${#numbers.formatDecimal(stockValue, 1, 'COMMA', 2, 'POINT')}">RM 0</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card text-center border-danger"><div class="card-body">
+            <div class="small text-muted">Low-stock alerts</div><div class="h4 mb-0 text-danger" th:text="${#lists.size(alerts)}">0</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+            <div class="small text-muted">Open purchase orders</div><div class="h4 mb-0" th:text="${openPoCount}">0</div></div></div></div>
+    </div>
+
+    <!-- UC3: Low-stock alerts -->
+    <div class="card border-danger mb-4" id="low-stock">
+        <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+            <span class="fw-bold">Low-stock alerts</span>
+            <form th:action="@{/inventory/purchase-orders/generate}" method="post" th:if="${!#lists.isEmpty(alerts)}">
+                <button class="btn btn-sm btn-light" type="submit">Create draft purchase orders</button>
+            </form>
+        </div>
+        <div class="card-body p-0">
+            <p class="p-3 mb-0 text-muted" th:if="${#lists.isEmpty(alerts)}">All parts are above their reorder level.</p>
+            <table class="table table-sm mb-0 align-middle" th:unless="${#lists.isEmpty(alerts)}">
+                <thead class="table-light"><tr>
+                    <th>Part</th><th class="text-end">On hand</th><th class="text-end">Reorder level</th>
+                    <th class="text-end">On order</th><th class="text-end">Suggested order</th><th>Supplier</th><th></th>
+                </tr></thead>
+                <tbody>
+                <tr th:each="a : ${alerts}">
+                    <td><a th:href="@{/inventory/parts/{id}(id=${a.part.id})}" th:text="${a.part.partNumber}"></a>
+                        <div class="small text-muted" th:text="${a.part.name}"></div></td>
+                    <td class="text-end fw-bold" th:text="${a.part.quantityOnHand}"></td>
+                    <td class="text-end" th:text="${a.part.reorderLevel}"></td>
+                    <td class="text-end" th:text="${a.onOrder}"></td>
+                    <td class="text-end" th:text="${a.alreadyCovered()} ? '-' : ${a.suggestedQuantity}"></td>
+                    <td class="small" th:text="${a.part.preferredSupplier != null} ? ${a.part.preferredSupplier.name} : 'none set'"></td>
+                    <td>
+                        <span class="badge" th:classappend="${a.part.outOfStock} ? 'bg-danger' : 'bg-warning text-dark'" th:text="${a.severity()}"></span>
+                        <span class="badge bg-secondary" th:if="${a.alreadyCovered()}">already ordered</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- UC1: find parts that fit a vehicle -->
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header fw-bold">Find parts that fit a vehicle</div>
+                <div class="card-body">
+                    <form method="get" th:action="@{/inventory}" class="row g-2 mb-3">
+                        <div class="col-7">
+                            <select name="vehicleId" class="form-select" required>
+                                <option value="">Choose a vehicle</option>
+                                <option th:each="v : ${vehicles}" th:value="${v.id}"
+                                        th:selected="${selectedVehicle != null and selectedVehicle.id == v.id}"
+                                        th:text="${v.licensePlate + ' - ' + v.make + ' ' + v.model + ' ' + v.year}"></option>
+                            </select>
+                        </div>
+                        <div class="col-3">
+                            <select name="category" class="form-select">
+                                <option value="">Any</option>
+                                <option th:each="c : ${categories}" th:value="${c}" th:text="${c}"
+                                        th:selected="${selectedCategory == c}"></option>
+                            </select>
+                        </div>
+                        <div class="col-2"><button class="btn btn-primary w-100" type="submit">Find</button></div>
+                    </form>
+                    <div th:if="${selectedVehicle != null}">
+                        <h6 th:text="${'Parts for ' + selectedVehicle.make + ' ' + selectedVehicle.model + ' ' + selectedVehicle.year}"></h6>
+                        <ul class="list-group">
+                            <li class="list-group-item d-flex justify-content-between align-items-center" th:each="p : ${compatibleParts}">
+                                <span><a th:href="@{/inventory/parts/{id}(id=${p.id})}" th:text="${p.partNumber}"></a>
+                                    <small class="text-muted" th:text="${p.name}"></small></span>
+                                <span class="badge" th:classappend="${p.lowStock} ? 'bg-warning text-dark' : 'bg-success'"
+                                      th:text="${p.quantityOnHand} + ' in stock'"></span>
+                            </li>
+                            <li class="list-group-item text-muted" th:if="${#lists.isEmpty(compatibleParts)}">No parts in the catalogue fit this vehicle.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent stock movements -->
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header fw-bold">Recent stock movements</div>
+                <div class="card-body p-0">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light"><tr><th>When</th><th>Part</th><th>Type</th><th class="text-end">Change</th><th class="text-end">Balance</th><th>Ref</th></tr></thead>
+                        <tbody>
+                        <tr th:each="m : ${recentMovements}">
+                            <td class="small" th:text="${#temporals.format(m.createdAt.atZone(T(java.time.ZoneId).systemDefault()), 'dd/MM HH:mm')}"></td>
+                            <td th:text="${m.part.partNumber}"></td>
+                            <td class="small" th:text="${m.type}"></td>
+                            <td class="text-end" th:classappend="${m.quantityChange < 0} ? 'text-danger' : 'text-success'"
+                                th:text="${m.quantityChange > 0 ? '+' + m.quantityChange : m.quantityChange}"></td>
+                            <td class="text-end" th:text="${m.balanceAfter}"></td>
+                            <td class="small" th:text="${m.reference}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Parts catalogue -->
+    <div class="card">
+        <div class="card-header fw-bold d-flex justify-content-between">
+            <span>Parts catalogue</span>
+            <a class="btn btn-sm btn-outline-primary" th:href="@{/inventory/parts/new}">+ New part</a>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light"><tr>
+                    <th>Part no.</th><th>Name</th><th>Category</th><th>Fits</th>
+                    <th class="text-end">Cost</th><th class="text-end">Price</th><th class="text-end">On hand</th>
+                </tr></thead>
+                <tbody>
+                <tr th:each="p : ${parts}" th:classappend="${p.lowStock} ? 'table-warning'">
+                    <td><a th:href="@{/inventory/parts/{id}(id=${p.id})}" th:text="${p.partNumber}"></a></td>
+                    <td th:text="${p.name}"></td>
+                    <td class="small" th:text="${p.category}"></td>
+                    <td class="small">
+                        <span th:if="${p.universal}" class="badge bg-info text-dark">All vehicles</span>
+                        <span th:unless="${p.universal}" th:text="${#lists.size(p.compatibilities)} + ' model(s)'"></span>
+                    </td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(p.unitCost, 1, 2)}"></td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(p.sellingPrice, 1, 2)}"></td>
+                    <td class="text-end fw-bold" th:text="${p.quantityOnHand}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
