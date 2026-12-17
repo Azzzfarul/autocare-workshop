@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Parts on work orders')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{inventory/_subnav :: subnav('work-orders')}"></div>
+
+    <form method="get" th:action="@{/inventory/work-orders}" class="row g-2 mb-4" style="max-width: 640px" th:unless="${#lists.isEmpty(workOrders)}">
+        <div class="col-9">
+            <select name="workOrderId" class="form-select" onchange="this.form.submit()">
+                <option th:each="w : ${workOrders}" th:value="${w.id}"
+                        th:selected="${workOrder != null and workOrder.id == w.id}"
+                        th:text="${'WO-' + w.id + ' - ' + w.vehicle.licensePlate + ' (' + w.vehicle.make + ' ' + w.vehicle.model + ') - ' + w.status}"></option>
+            </select>
+        </div>
+        <div class="col-3"><button class="btn btn-outline-secondary w-100" type="submit">Open</button></div>
+    </form>
+
+    <p class="text-muted" th:if="${workOrder == null}">There are no work orders yet. Create one from Appointments or Work Orders first.</p>
+
+    <div class="row g-4" th:if="${workOrder != null}">
+        <!-- UC2: use a part, stock is deducted automatically -->
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header fw-bold">
+                    Use a part on <span th:text="${'WO-' + workOrder.id}"></span>
+                    <span class="badge bg-secondary ms-1" th:text="${workOrder.status}"></span>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted mb-2" th:text="${'Vehicle: ' + workOrder.vehicle.make + ' ' + workOrder.vehicle.model + ' ' + workOrder.vehicle.year + '. Only parts that fit it are listed.'}"></p>
+                    <div class="alert alert-secondary small" th:if="${workOrder.status.terminal}">This work order is closed, so parts can no longer be added or returned.</div>
+                    <form method="post" th:action="@{/inventory/work-orders/{id}/parts(id=${workOrder.id})}" class="row g-2" th:unless="${workOrder.status.terminal}">
+                        <div class="col-9">
+                            <select name="partId" class="form-select" required>
+                                <option th:each="p : ${compatibleParts}" th:value="${p.id}"
+                                        th:text="${p.partNumber + ' - ' + p.name + ' (' + p.quantityOnHand + ' in stock)'}"
+                                        th:disabled="${p.outOfStock}"></option>
+                            </select>
+                        </div>
+                        <div class="col-3"><input name="quantity" type="number" min="1" value="1" class="form-control" required></div>
+                        <div class="col-12"><button class="btn btn-success w-100" type="submit">Use part (deduct stock)</button></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header fw-bold">Parts used on this job</div>
+                <div class="card-body p-0">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead class="table-light"><tr><th>Part</th><th class="text-end">Qty</th><th class="text-end">Price</th><th class="text-end">Total</th><th>Return unused</th></tr></thead>
+                        <tbody>
+                        <tr th:each="u : ${usedParts}">
+                            <td><span th:text="${u.part.partNumber}"></span><div class="small text-muted" th:text="${u.part.name}"></div></td>
+                            <td class="text-end" th:text="${u.quantity}"></td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(u.unitPrice, 1, 2)}"></td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(u.lineTotal(), 1, 2)}"></td>
+                            <td>
+                                <form method="post" class="d-flex gap-1" th:unless="${workOrder.status.terminal}"
+                                      th:action="@{/inventory/work-orders/{wid}/parts/{uid}/return(wid=${workOrder.id},uid=${u.id})}">
+                                    <input name="quantity" type="number" min="1" th:max="${u.quantity}" value="1" class="form-control form-control-sm" style="width: 70px">
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit">Return</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(usedParts)}"><td colspan="5" class="text-muted">No parts used yet.</td></tr>
+                        </tbody>
+                        <tfoot th:unless="${#lists.isEmpty(usedParts)}">
+                        <tr><th colspan="3" class="text-end">Parts total (passed to billing)</th>
+                            <th class="text-end" th:text="'RM ' + ${#numbers.formatDecimal(partsTotal, 1, 2)}"></th><th></th></tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
