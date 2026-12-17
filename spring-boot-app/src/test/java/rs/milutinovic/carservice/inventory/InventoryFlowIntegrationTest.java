@@ -27,6 +27,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -197,5 +198,28 @@ class InventoryFlowIntegrationTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("/inventory/parts/*"));
         assertThat(catalogService.listParts()).anyMatch(p -> p.getPartNumber().equals("FORM-" + tag) && !p.isUniversal());
+    }
+
+    @Test
+    void receiveForm_withDecimalQuantity_showsMessageInsteadOfErrorPage() throws Exception {
+        Supplier supplier = supplier();
+        Part pads = part(1, 3, supplier);
+        PurchaseOrder po = purchaseOrderService.createDraft(supplier.getId(), null);
+        purchaseOrderService.addLine(po.getId(), pads.getId(), 5);
+        purchaseOrderService.submit(po.getId());
+        Long lineId = po.getLines().get(0).getId();
+
+        mockMvc.perform(post("/inventory/purchase-orders/{id}/receive", po.getId()).param("qty_" + lineId, "2.5"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("errorMessage", containsString("whole numbers")));
+        assertThat(pads.getQuantityOnHand()).isEqualTo(1);
+    }
+
+    @Test
+    void removeCompatibility_thatDoesNotExist_showsMessageInsteadOfErrorPage() throws Exception {
+        Part pads = part(4, 1, null);
+        mockMvc.perform(post("/inventory/parts/{id}/compatibility/{c}/delete", pads.getId(), 999_999L))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("errorMessage"));
     }
 }

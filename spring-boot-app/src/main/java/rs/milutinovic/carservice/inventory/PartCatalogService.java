@@ -105,7 +105,9 @@ public class PartCatalogService {
     @Transactional
     public Part removeCompatibility(Long partId, Long compatibilityId) {
         Part part = getPart(partId);
-        part.getCompatibilities().removeIf(c -> c.getId().equals(compatibilityId));
+        if (!part.getCompatibilities().removeIf(c -> compatibilityId.equals(c.getId()))) {
+            throw new ResourceNotFoundException("That compatibility entry no longer exists for " + part.getPartNumber());
+        }
         return part;
     }
 

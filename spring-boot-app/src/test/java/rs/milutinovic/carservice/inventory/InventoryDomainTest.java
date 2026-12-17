@@ -153,4 +153,16 @@ class InventoryDomainTest {
         po.receive(line, 1);
         assertThatThrownBy(po::cancel).isInstanceOf(InvalidStateException.class);
     }
+
+    @Test
+    void addLine_samePartAgain_usesTheLatestUnitCost() {
+        PurchaseOrder po = draftPo();
+        Part p = part(1, 0, 2, 10);
+        po.addLine(p, 2, new BigDecimal("10.00"));
+        po.addLine(p, 3, new BigDecimal("12.50"));
+        assertThat(po.getLines()).singleElement().satisfies(l -> {
+            assertThat(l.getQuantityOrdered()).isEqualTo(5);
+            assertThat(l.getUnitCost()).isEqualByComparingTo("12.50");
+        });
+    }
 }

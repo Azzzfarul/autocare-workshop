@@ -63,7 +63,9 @@ public class InventoryServiceImpl implements InventoryService {
         }
         Part part = new Part(key, name, category, unitCost, sellingPrice, openingStock, reorderLevel,
                 reorderQuantity, universal, preferredSupplier);
-        parts.put(key, part);
+        if (parts.putIfAbsent(key, part) != null) {
+            throw new InventoryException("Part number " + key + " already exists");
+        }
         if (openingStock > 0) {
             record(part, "OPENING", openingStock, "Opening stock");
         }
@@ -200,7 +202,7 @@ public class InventoryServiceImpl implements InventoryService {
             PurchaseOrder po = drafts.computeIfAbsent(alert.preferredSupplier(), supplier ->
                     purchaseOrders.values().stream()
                             .filter(p -> p.getSupplier().equals(supplier) && p.getStatus() == PurchaseOrderStatus.DRAFT)
-                            .findFirst()
+                            .min(Comparator.comparing(PurchaseOrder::getPoNumber))
                             .orElseGet(() -> createPurchaseOrder(supplier)));
             if (po.findLine(alert.partNumber()).isEmpty()) {
                 po.addLine(requirePart(alert.partNumber()), alert.suggestedQuantity());
@@ -222,16 +224,34 @@ public class InventoryServiceImpl implements InventoryService {
         if (quantitiesByPartNumber.values().stream().noneMatch(q -> q != null && q > 0)) {
             throw new InventoryException("Enter a received quantity for at least one part");
         }
-        quantitiesByPartNumber.forEach((partNumber, qty) -> {
-            if (qty == null || qty == 0) {
-                return;
+        synchronized (po) {
+            // Check the whole delivery before changing anything, so a bad entry leaves stock untouched.
+            Map<PurchaseOrderLine, Integer> perLine = new LinkedHashMap<>();
+            quantitiesByPartNumber.forEach((partNumber, qty) -> {
+                if (qty == null || qty == 0) {
+                    return;
+                }
+                PurchaseOrderLine line = po.findLine(partNumber)
+                        .orElseThrow(() -> new InventoryException(partNumber + " is not on " + po.getPoNumber()));
+                perLine.merge(line, qty, Integer::sum);
+            });
+            if (!po.getStatus().isOpen()) {
+                throw new InventoryException("Cannot receive goods for " + po.getPoNumber() + " in status " + po.getStatus());
             }
-            PurchaseOrderLine line = po.receive(partNumber, qty);
-            Part part = line.getPart();
-            part.addStock(qty);
-            part.setUnitCost(line.getUnitCost());
-            record(part, "GOODS_RECEIVED", qty, po.getPoNumber());
-        });
+            perLine.forEach((line, qty) -> {
+                if (qty <= 0 || qty > line.outstanding()) {
+                    throw new InventoryException("Cannot receive " + qty + " of " + line.getPart().getPartNumber()
+                            + ": " + line.outstanding() + " still outstanding on " + po.getPoNumber());
+                }
+            });
+            perLine.forEach((line, qty) -> {
+                po.receive(line.getPart().getPartNumber(), qty);
+                Part part = line.getPart();
+                part.addStock(qty);
+                part.setUnitCost(line.getUnitCost());
+                record(part, "GOODS_RECEIVED", qty, po.getPoNumber());
+            });
+        }
         return po;
     }
 

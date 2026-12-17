@@ -8,6 +8,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import rs.milutinovic.carservice.common.exception.InvalidStateException;
 import rs.milutinovic.carservice.inventory.*;
 import rs.milutinovic.carservice.inventory.dto.NewPartForm;
 import rs.milutinovic.carservice.vehicle.Vehicle;
@@ -120,8 +121,12 @@ public class InventoryPageController {
 
     @PostMapping("/parts/{id}/compatibility/{compatibilityId}/delete")
     public String removeCompatibility(@PathVariable Long id, @PathVariable Long compatibilityId, RedirectAttributes ra) {
-        catalogService.removeCompatibility(id, compatibilityId);
-        ra.addFlashAttribute("successMessage", "Compatibility removed");
+        try {
+            catalogService.removeCompatibility(id, compatibilityId);
+            ra.addFlashAttribute("successMessage", "Compatibility removed");
+        } catch (RuntimeException e) {
+            ra.addFlashAttribute("errorMessage", e.getMessage());
+        }
         return "redirect:/inventory/parts/" + id;
     }
 
@@ -266,13 +271,19 @@ public class InventoryPageController {
 
     @PostMapping("/purchase-orders/{id}/receive")
     public String receive(@PathVariable Long id, @RequestParam Map<String, String> params, RedirectAttributes ra) {
-        Map<Long, Integer> quantities = new HashMap<>();
-        params.forEach((key, value) -> {
-            if (key.startsWith("qty_") && value != null && !value.isBlank()) {
-                quantities.put(Long.valueOf(key.substring(4)), Integer.valueOf(value.trim()));
-            }
-        });
         try {
+            Map<Long, Integer> quantities = new HashMap<>();
+            for (Map.Entry<String, String> param : params.entrySet()) {
+                String key = param.getKey();
+                String value = param.getValue();
+                if (key.startsWith("qty_") && value != null && !value.isBlank()) {
+                    try {
+                        quantities.put(Long.valueOf(key.substring(4)), Integer.valueOf(value.trim()));
+                    } catch (NumberFormatException e) {
+                        throw new InvalidStateException("Received quantities must be whole numbers (got \"" + value.trim() + "\")");
+                    }
+                }
+            }
             PurchaseOrder po = purchaseOrderService.receiveGoods(id, quantities, params.get("deliveryNote"));
             ra.addFlashAttribute("successMessage", "Goods received for " + po.getPoNumber()
                     + ". Stock updated. Status: " + po.getStatus());

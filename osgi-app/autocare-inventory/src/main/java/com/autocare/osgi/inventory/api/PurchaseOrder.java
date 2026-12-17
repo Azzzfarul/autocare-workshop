@@ -3,7 +3,6 @@ package com.autocare.osgi.inventory.api;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -68,11 +67,11 @@ public class PurchaseOrder {
         return line;
     }
 
-    public Optional<PurchaseOrderLine> findLine(String partNumber) {
+    public synchronized Optional<PurchaseOrderLine> findLine(String partNumber) {
         return lines.stream().filter(l -> l.getPart().getPartNumber().equalsIgnoreCase(partNumber)).findFirst();
     }
 
-    public BigDecimal total() {
+    public synchronized BigDecimal total() {
         return lines.stream().map(l -> l.getUnitCost().multiply(BigDecimal.valueOf(l.getQuantityOrdered())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
@@ -87,5 +86,5 @@ public class PurchaseOrder {
     public String getSupplier() { return supplier; }
     public synchronized PurchaseOrderStatus getStatus() { return status; }
     public LocalDate getOrderedOn() { return orderedOn; }
-    public List<PurchaseOrderLine> getLines() { return Collections.unmodifiableList(lines); }
+    public synchronized List<PurchaseOrderLine> getLines() { return List.copyOf(lines); }
 }

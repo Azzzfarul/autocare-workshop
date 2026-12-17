@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -77,6 +78,20 @@ class InventoryServiceImplTest {
         PurchaseOrder demo = inventory.listPurchaseOrders().get(0);
         inventory.receiveGoods(demo.getPoNumber(), Map.of("BAT-NS40ZL", 2));
         assertThrows(InventoryException.class, () -> inventory.cancelPurchaseOrder(demo.getPoNumber()));
+    }
+
+    @Test
+    void receiveGoods_withOneBadEntry_changesNothing() {
+        PurchaseOrder demo = inventory.listPurchaseOrders().get(0); // BAT-NS40ZL x6, BAT-NS60L x2
+        int before = inventory.findPart("BAT-NS40ZL").orElseThrow().getQuantityOnHand();
+        Map<String, Integer> delivery = new LinkedHashMap<>();
+        delivery.put("BAT-NS40ZL", 2);   // fine on its own
+        delivery.put("BAT-NS60L", 99);   // more than ordered
+        assertThrows(InventoryException.class, () -> inventory.receiveGoods(demo.getPoNumber(), delivery));
+
+        assertEquals(before, inventory.findPart("BAT-NS40ZL").orElseThrow().getQuantityOnHand());
+        assertEquals(0, demo.findLine("BAT-NS40ZL").orElseThrow().getQuantityReceived());
+        assertEquals(PurchaseOrderStatus.ORDERED, demo.getStatus());
     }
 
     private LowStockAlert alert(String partNumber) {

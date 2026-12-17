@@ -77,6 +77,9 @@ public class PurchaseOrder {
         for (PurchaseOrderLine line : lines) {
             if (line.getPart().getId() != null && line.getPart().getId().equals(part.getId())) {
                 line.setQuantityOrdered(line.getQuantityOrdered() + quantity);
+                if (unitCost != null) {
+                    line.setUnitCost(unitCost); // a draft always carries the latest agreed cost
+                }
                 return line;
             }
         }
