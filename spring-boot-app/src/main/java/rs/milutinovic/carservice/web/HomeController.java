@@ -1,5 +1,6 @@
 package rs.milutinovic.carservice.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -7,7 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import java.util.List;
 
 /**
- * Home page: a dashboard linking to the five modules.
+ * Home page: a dashboard linking to the five modules. Customers go to their own portal instead.
  */
 @Controller
 public class HomeController {
@@ -34,7 +35,10 @@ public class HomeController {
                     "Neha", "/billing"));
 
     @GetMapping("/")
-    public String home(Model model) {
+    public String home(Model model, HttpServletRequest request) {
+        if (request.isUserInRole("CUSTOMER")) {
+            return "redirect:/my";
+        }
         model.addAttribute("modules", MODULES);
         return "index";
     }
