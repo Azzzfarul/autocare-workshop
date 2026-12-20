@@ -8,7 +8,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
             <h1 class="h3 mb-0">Appointment Booking &amp; Scheduling</h1>
-            <small class="text-muted">Module 2 · Manage bookings, bay/mechanic availability, walk-ins, and work order conversion</small>
+            <small class="text-muted">Manage bookings, bay/mechanic availability, walk-ins, and work order conversion</small>
         </div>
     </div>
 
@@ -50,7 +50,7 @@
                     Check Bay &amp; Mechanic Availability
                 </div>
                 <div class="card-body">
-                    <form method="get" action="/appointments" class="row g-2 mb-3">
+                    <form method="get" th:action="@{/appointments}" class="row g-2 mb-3">
                         <div class="col-6">
                             <label class="form-label small">Date</label>
                             <input type="date" name="checkDate" class="form-control" th:value="${checkDate}" required>
@@ -97,7 +97,7 @@
                     Book a Service Appointment
                 </div>
                 <div class="card-body">
-                    <form id="bookingForm" method="post" action="/appointments/book" class="row g-3">
+                    <form id="bookingForm" method="post" th:action="@{/appointments/book}" class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label">Customer</label>
                             <input type="text" id="customerSearch" list="customerOptions" class="form-control"
@@ -245,7 +245,7 @@
             Live Walk-In Queue
         </div>
         <div class="card-body">
-            <form method="post" action="/appointments/walk-ins" class="row g-2 mb-3">
+            <form method="post" th:action="@{/appointments/walk-ins}" class="row g-2 mb-3">
                 <div class="col-md-3">
                     <input type="text" name="customerName" class="form-control" placeholder="Customer Name" required>
                 </div>

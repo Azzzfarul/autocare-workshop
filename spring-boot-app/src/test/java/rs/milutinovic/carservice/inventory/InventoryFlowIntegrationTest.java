@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import rs.milutinovic.carservice.common.exception.InvalidStateException;
@@ -24,6 +25,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -38,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@WithMockUser(roles = "ADMIN")
 class InventoryFlowIntegrationTest {
 
     @Autowired private PartCatalogService catalogService;
@@ -191,7 +194,7 @@ class InventoryFlowIntegrationTest {
     @Test
     void newPartForm_withCheckboxUnticked_savesThePart() throws Exception {
         // browsers send nothing for an unticked checkbox; this used to fail binding
-        mockMvc.perform(post("/inventory/parts")
+        mockMvc.perform(post("/inventory/parts").with(csrf())
                         .param("partNumber", "FORM-" + tag).param("name", "Form part")
                         .param("category", "BRAKE").param("unitCost", "10").param("sellingPrice", "20")
                         .param("openingStock", "3").param("reorderLevel", "1").param("reorderQuantity", "5"))
@@ -209,7 +212,7 @@ class InventoryFlowIntegrationTest {
         purchaseOrderService.submit(po.getId());
         Long lineId = po.getLines().get(0).getId();
 
-        mockMvc.perform(post("/inventory/purchase-orders/{id}/receive", po.getId()).param("qty_" + lineId, "2.5"))
+        mockMvc.perform(post("/inventory/purchase-orders/{id}/receive", po.getId()).with(csrf()).param("qty_" + lineId, "2.5"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute("errorMessage", containsString("whole numbers")));
         assertThat(pads.getQuantityOnHand()).isEqualTo(1);
@@ -218,7 +221,7 @@ class InventoryFlowIntegrationTest {
     @Test
     void removeCompatibility_thatDoesNotExist_showsMessageInsteadOfErrorPage() throws Exception {
         Part pads = part(4, 1, null);
-        mockMvc.perform(post("/inventory/parts/{id}/compatibility/{c}/delete", pads.getId(), 999_999L))
+        mockMvc.perform(post("/inventory/parts/{id}/compatibility/{c}/delete", pads.getId(), 999_999L).with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeExists("errorMessage"));
     }

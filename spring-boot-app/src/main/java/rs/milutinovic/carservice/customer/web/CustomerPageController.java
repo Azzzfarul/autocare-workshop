@@ -18,8 +18,6 @@ public class CustomerPageController {
     @GetMapping
     public String index(Model model) {
         model.addAttribute("pageTitle", "Customers & Vehicles");
-        model.addAttribute("moduleName", "Module 1: Customer & Vehicle Management");
-        model.addAttribute("owner", "Azfarul");
         return "coming-soon";
     }
 }
