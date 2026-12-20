@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Accounts')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{customer/_subnav :: subnav('accounts')}"></div>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header fw-bold">Accounts</div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light"><tr><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="a : ${accounts}">
+                            <td th:text="${a.email}"></td>
+                            <td th:text="${a.role.name().replace('_', ' ').toLowerCase()}"></td>
+                            <td><span class="badge" th:classappend="${a.enabled} ? 'bg-success' : 'bg-secondary'" th:text="${a.enabled} ? 'enabled' : 'disabled'"></span></td>
+                            <td class="text-end">
+                                <form method="post" th:action="@{/admin/accounts/{id}/enabled(id=${a.id})}"
+                                      th:unless="${a.email == #authentication.name}">
+                                    <input type="hidden" name="enabled" th:value="${!a.enabled}">
+                                    <button type="submit" class="btn btn-sm" th:classappend="${a.enabled} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                            th:text="${a.enabled} ? 'Disable' : 'Enable'"></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header fw-bold">New staff account</div>
+                <div class="card-body">
+                    <form method="post" th:action="@{/admin/accounts}" th:object="${form}">
+                        <div th:replace="~{customer/_subnav :: formErrors}"></div>
+                        <div th:replace="~{customer/_subnav :: field('email', 'Email', 'email')}"></div>
+                        <div th:replace="~{customer/_subnav :: field('password', 'Password (at least 8 characters)', 'password')}"></div>
+                        <div class="mb-3">
+                            <label class="form-label" for="role">Role</label>
+                            <select id="role" class="form-select" th:field="*{role}" th:errorclass="is-invalid">
+                                <option value="SERVICE_ADVISOR">Service advisor</option>
+                                <option value="ADMIN">Admin</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{role}"></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Create account</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
