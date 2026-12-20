@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${po.poNumber})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{inventory/_subnav :: subnav('purchase-orders')}"></div>
+
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h2 class="h4 mb-0" th:text="${po.poNumber}"></h2>
+            <div class="text-muted" th:text="${po.supplier.name}"></div>
+            <div class="small text-muted" th:if="${po.notes}" th:text="${po.notes}"></div>
+        </div>
+        <div class="text-end">
+            <span class="badge bg-secondary fs-6" th:text="${po.status}"></span>
+            <span class="badge bg-danger fs-6" th:if="${po.isOverdue(today)}">overdue</span>
+            <div class="small text-muted mt-1" th:if="${po.expectedDate}" th:text="'Expected ' + ${po.expectedDate}"></div>
+            <div class="mt-2 d-flex gap-2 justify-content-end">
+                <form method="post" th:action="@{/inventory/purchase-orders/{id}/submit(id=${po.id})}" th:if="${po.status.name() == 'DRAFT'}">
+                    <button class="btn btn-sm btn-primary" type="submit">Submit to supplier</button>
+                </form>
+                <form method="post" th:action="@{/inventory/purchase-orders/{id}/cancel(id=${po.id})}"
+                      th:if="${po.status.name() == 'DRAFT' or po.status.name() == 'ORDERED'}">
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Cancel PO</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- UC4 (draft): add lines -->
+    <div class="card mb-3" th:if="${po.status.name() == 'DRAFT'}">
+        <div class="card-body">
+            <form method="post" th:action="@{/inventory/purchase-orders/{id}/lines(id=${po.id})}" class="row g-2">
+                <div class="col-md-8">
+                    <select name="partId" class="form-select" required>
+                        <option th:each="p : ${parts}" th:value="${p.id}"
+                                th:text="${p.partNumber + ' - ' + p.name + ' (on hand ' + p.quantityOnHand + ', cost RM ' + p.unitCost + ')'}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2"><input name="quantity" type="number" min="1" value="1" class="form-control" required></div>
+                <div class="col-md-2"><button class="btn btn-outline-primary w-100" type="submit">Add line</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Lines. UC5: receive goods while ORDERED or PARTIALLY_RECEIVED -->
+    <form method="post" th:action="@{/inventory/purchase-orders/{id}/receive(id=${po.id})}">
+        <div class="card mb-3">
+            <div class="card-header fw-bold" th:text="${po.status.open} ? 'Lines: enter what arrived' : 'Lines'"></div>
+            <div class="card-body p-0">
+                <table class="table mb-0 align-middle">
+                    <thead class="table-light"><tr>
+                        <th>Part</th><th class="text-end">Ordered</th><th class="text-end">Received</th><th class="text-end">Outstanding</th>
+                        <th class="text-end">Unit cost</th><th class="text-end">Line total</th>
+                        <th th:if="${po.status.open}">Received now</th><th th:if="${po.status.name() == 'DRAFT'}"></th>
+                    </tr></thead>
+                    <tbody>
+                    <tr th:each="l : ${po.lines}">
+                        <td><span th:text="${l.part.partNumber}"></span><div class="small text-muted" th:text="${l.part.name}"></div></td>
+                        <td class="text-end" th:text="${l.quantityOrdered}"></td>
+                        <td class="text-end" th:text="${l.quantityReceived}"></td>
+                        <td class="text-end fw-bold" th:text="${l.outstanding()}"></td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(l.unitCost, 1, 2)}"></td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(l.lineTotal(), 1, 2)}"></td>
+                        <td th:if="${po.status.open}" style="width: 120px">
+                            <input type="number" min="0" th:max="${l.outstanding()}" th:name="${'qty_' + l.id}"
+                                   th:value="${l.outstanding()}" th:disabled="${l.outstanding() == 0}" class="form-control form-control-sm">
+                        </td>
+                        <td th:if="${po.status.name() == 'DRAFT'}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit"
+                                    th:formaction="@{/inventory/purchase-orders/{id}/lines/{lid}/delete(id=${po.id},lid=${l.id})}">Remove</button>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(po.lines)}"><td colspan="8" class="text-muted">No lines yet.</td></tr>
+                    </tbody>
+                    <tfoot><tr><th colspan="5" class="text-end">Total</th>
+                        <th class="text-end" th:text="'RM ' + ${#numbers.formatDecimal(po.total(), 1, 'COMMA', 2, 'POINT')}"></th></tr></tfoot>
+                </table>
+            </div>
+            <div class="card-footer d-flex gap-2 align-items-center" th:if="${po.status.open}">
+                <input name="deliveryNote" class="form-control form-control-sm" style="max-width: 260px" placeholder="Supplier delivery note no.">
+                <button class="btn btn-success btn-sm" type="submit">Record goods received</button>
+                <span class="small text-muted">Partial deliveries are fine; set a line to 0 if nothing came.</span>
+            </div>
+        </div>
+    </form>
+
+    <div class="card" th:unless="${#lists.isEmpty(receipts)}">
+        <div class="card-header fw-bold">Goods received history</div>
+        <div class="card-body p-0">
+            <table class="table table-sm mb-0">
+                <thead class="table-light"><tr><th>When</th><th>Part</th><th class="text-end">Qty</th><th>Delivery note</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${receipts}">
+                    <td class="small" th:text="${#temporals.format(r.receivedAt.atZone(T(java.time.ZoneId).systemDefault()), 'dd/MM/yyyy HH:mm')}"></td>
+                    <td th:text="${r.line.part.partNumber}"></td>
+                    <td class="text-end" th:text="${r.quantityReceived}"></td>
+                    <td th:text="${r.deliveryNote}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
