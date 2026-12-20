@@ -5,7 +5,7 @@
 <div th:fragment="subnav(active)">
     <div class="mb-3">
         <h1 class="h3 mb-0">Parts Inventory &amp; Procurement</h1>
-        <small class="text-muted">Module 4 &middot; parts catalogue, stock, low-stock alerts, purchase orders and goods received</small>
+        <small class="text-muted">Parts catalogue, stock, low-stock alerts, purchase orders and goods received</small>
     </div>
     <ul class="nav nav-tabs mb-3">
         <li class="nav-item"><a class="nav-link" th:classappend="${active == 'overview'} ? 'active'" th:href="@{/inventory}">Stock &amp; alerts</a></li>

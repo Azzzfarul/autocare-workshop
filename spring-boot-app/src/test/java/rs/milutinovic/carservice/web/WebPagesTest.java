@@ -10,6 +10,8 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -30,8 +32,8 @@ class WebPagesTest {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("AutoCare Workshop")))
-                .andExpect(content().string(containsString("Module 1")))
-                .andExpect(content().string(containsString("Module 5")));
+                .andExpect(content().string(containsString("Customer &amp; Vehicle Management")))
+                .andExpect(content().string(containsString("Billing, Payment &amp; Reports")));
     }
 
     @ParameterizedTest
@@ -39,5 +41,12 @@ class WebPagesTest {
     void everyModulePageLoads(String path) throws Exception {
         mockMvc.perform(get(path))
                 .andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/login", "/customers", "/appointments", "/work-orders", "/inventory", "/billing"})
+    void pagesShowNoAssignmentWording(String path) throws Exception {
+        mockMvc.perform(get(path))
+                .andExpect(content().string(not(matchesPattern("(?s).*(WIF3006|Group 10|Module \\d|Owner:|being built by).*"))));
     }
 }

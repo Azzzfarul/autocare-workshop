@@ -18,7 +18,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/inventory")
 @RequiredArgsConstructor
-@Tag(name = "Inventory", description = "Module 4: parts catalogue, stock, low-stock alerts, purchase orders")
+@Tag(name = "Inventory", description = "Parts catalogue, stock, low-stock alerts, purchase orders")
 public class InventoryController {
 
     private final PartCatalogService catalogService;
