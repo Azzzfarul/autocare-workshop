@@ -9,6 +9,7 @@ import lombok.Setter;
 import rs.milutinovic.carservice.customer.Customer;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "vehicle")
@@ -45,4 +46,11 @@ public class Vehicle {
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private Instant createdAt = Instant.now();
+
+    /** Null until staff record it. */
+    @Column(name = "road_tax_expiry")
+    private LocalDate roadTaxExpiry;
+
+    @Column(name = "insurance_expiry")
+    private LocalDate insuranceExpiry;
 }
