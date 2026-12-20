@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<!-- Module 1 tabs and messages. Usage: <div th:replace="~{customer/_subnav :: subnav('customers')}"></div> -->
+<div th:fragment="subnav(active)">
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item"><a class="nav-link" th:classappend="${active == 'customers'} ? 'active'" th:href="@{/customers}">Customers</a></li>
+        <li class="nav-item"><a class="nav-link" th:classappend="${active == 'vehicles'} ? 'active'" th:href="@{/vehicles}">Vehicles</a></li>
+        <li class="nav-item"><a class="nav-link" th:classappend="${active == 'alerts'} ? 'active'" th:href="@{/vehicles/alerts}">Expiry alerts</a></li>
+        <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:classappend="${active == 'accounts'} ? 'active'" th:href="@{/admin/accounts}">Accounts</a></li>
+    </ul>
+    <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+</div>
+
+<!-- One labelled input with its error. Use inside a form that has th:object. -->
+<div th:fragment="field(name, label, type)" class="mb-3">
+    <label class="form-label" th:for="${name}" th:text="${label}"></label>
+    <input th:type="${type}" class="form-control" th:field="*{__${name}__}" th:errorclass="is-invalid">
+    <div class="invalid-feedback" th:errors="*{__${name}__}"></div>
+</div>
+
+<!-- Broken business rules, such as a duplicate email. Use inside a form that has th:object. -->
+<div th:fragment="formErrors" th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert">
+    <div th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
+</div>
+
+<!-- Previous / next. base is the page address including its search text. -->
+<nav th:fragment="pager(page, base)" th:if="${page.totalPages > 1}" class="d-flex gap-2 align-items-center mt-3" aria-label="Pages">
+    <a class="btn btn-sm btn-outline-secondary" th:if="${page.hasPrevious()}" th:href="${base + '&page=' + (page.number - 1)}">Previous</a>
+    <span class="small text-muted" th:text="${'Page ' + (page.number + 1) + ' of ' + page.totalPages}"></span>
+    <a class="btn btn-sm btn-outline-secondary" th:if="${page.hasNext()}" th:href="${base + '&page=' + (page.number + 1)}">Next</a>
+</nav>
+</body>
+</html>
