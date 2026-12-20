@@ -107,6 +107,7 @@ Press `Ctrl+C` to quit.
 4. **Web pages**: use the shared layout (copy `coming-soon.html` as a starting point) and put your templates in `src/main/resources/templates/<your-package>/`.
    - Write forms with `th:action="@{...}"`, not plain `action`. Otherwise the form has no CSRF token and submitting it gives "Access denied".
    - In tests, add `@WithMockUser(roles = "ADMIN")` to open a page, and `.with(csrf())` to every web form POST. `/api` calls need neither. See `InventoryFlowIntegrationTest`.
+   - Don't show module numbers ("Module 3"), the course code, the group number or member names on a page. The site should look like a real product, and `WebPagesTest.pagesShowNoAssignmentWording` fails if it finds wording like this.
 5. **OSGi bundles**: public interfaces and models go in an exported `api` package; implementations go in `internal`. Store data in memory (for example a `ConcurrentHashMap`). To use another module, depend on its `api` package and get its service with `@Reference`.
 6. **Database migrations** (`db/migration`, used by MySQL): V5 and V6 belong to Module 1. Use V7 or later, and agree on the number in the group first.
 
