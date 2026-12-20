@@ -44,7 +44,7 @@ class WebPagesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/login", "/customers", "/appointments", "/work-orders", "/inventory", "/billing"})
+    @ValueSource(strings = {"/", "/login", "/register", "/customers", "/vehicles", "/vehicles/alerts", "/admin/accounts", "/appointments", "/work-orders", "/inventory", "/billing"})
     void pagesShowNoAssignmentWording(String path) throws Exception {
         mockMvc.perform(get(path))
                 .andExpect(content().string(not(matchesPattern("(?s).*(WIF3006|Group 10|Module \\d|Owner:|being built by).*"))));
