@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Vehicles')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{customer/_subnav :: subnav('vehicles')}"></div>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
+        <form method="get" th:action="@{/vehicles}" class="d-flex gap-2" role="search">
+            <input type="search" name="q" size="28" class="form-control" th:value="${q}" placeholder="Plate, VIN, model or owner" aria-label="Search vehicles">
+            <button type="submit" class="btn btn-outline-secondary">Search</button>
+        </form>
+        <a class="btn btn-primary" th:href="@{/vehicles/new}">New vehicle</a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Plate</th><th>Vehicle</th><th>VIN</th><th>Owner</th></tr></thead>
+            <tbody>
+            <tr th:each="v : ${vehicles}">
+                <td><a th:href="@{/vehicles/{id}(id=${v.id})}" th:text="${v.licensePlate}"></a></td>
+                <td th:text="${v.make + ' ' + v.model + ' ' + v.year}"></td>
+                <td class="small" th:text="${v.vin}"></td>
+                <td><a th:href="@{/customers/{id}(id=${v.customer.id})}" th:text="${v.customer.firstName + ' ' + v.customer.lastName}"></a></td>
+            </tr>
+            <tr th:if="${vehicles.empty}"><td colspan="4" class="text-muted">No vehicles found.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <nav th:replace="~{customer/_subnav :: pager(${vehicles}, @{/vehicles(q=${q})})}"></nav>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

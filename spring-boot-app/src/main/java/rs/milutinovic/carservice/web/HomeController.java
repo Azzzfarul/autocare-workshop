@@ -19,7 +19,7 @@ public class HomeController {
 
     private static final List<ModuleLink> MODULES = List.of(
             new ModuleLink("Customer & Vehicle Management",
-                    "Customers, vehicles, login and roles, ownership transfer, expiry alerts.",
+                    "Customers and vehicles, owner updates after JPJ transfer, renewal alerts, mileage.",
                     "/customers"),
             new ModuleLink("Appointment Booking & Scheduling",
                     "Book, reschedule and cancel service appointments, walk-in queue.",
