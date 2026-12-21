@@ -96,6 +96,8 @@ You get a `g!` prompt (the Gogo shell). Useful commands:
 | `lb` | List all bundles with their IDs |
 | `stop <id>` / `start <id>` | Stop or start a bundle (try it on a module, then run `autocare:modules` again) |
 | `scr:list` | List Declarative Services components |
+| `customer:login advisor@example.com advisor123` | Log in to Module 1. The demo logins are the same as in the web app |
+| `customer:list`, `customer:alerts`, `customer:show VKA8821` | Try Module 1. All its commands are listed at the top of `CustomerCommands.java` |
 
 Press `Ctrl+C` to quit.
 
