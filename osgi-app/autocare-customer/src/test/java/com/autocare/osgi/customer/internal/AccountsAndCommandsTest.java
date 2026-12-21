@@ -9,6 +9,7 @@ import org.junit.jupiter.api.function.Executable;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -121,6 +122,26 @@ class AccountsAndCommandsTest {
         assertTrue(output(() -> shell.renew("VKA8821", "PASSPORT", "2027-01-01")).contains("not one of"));
         assertTrue(output(() -> shell.renew("VKA8821", "road_tax", "31/12/2027")).contains("yyyy-mm-dd"));
         assertTrue(output(() -> shell.delete(2)).contains("has an account"));
+    }
+
+    @Test
+    void upperAndLowerCase_doNotDependOnTheComputersLanguage() {
+        Locale original = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr")); // Turkish turns "i" into a dotted capital
+        try {
+            shell.login("ADMIN@example.com", "admin123");
+            assertTrue(output(() -> shell.renew("VKA8821", "insurance", "2099-12-31")).contains("renewed until"));
+            assertEquals("VIP1234", customers.addVehicle(1, "vip1234", "Honda", "City", 2020, "MRHGM6660LP000001").plate());
+        } finally {
+            Locale.setDefault(original);
+        }
+    }
+
+    @Test
+    void disable_refusesTheAdminsOwnAccount() {
+        shell.login("admin@example.com", "admin123");
+        assertTrue(output(() -> shell.disable("admin@example.com")).contains("cannot disable your own account"));
+        assertTrue(output(shell::accounts).contains("admin@example.com"));
     }
 
     private static String output(Runnable command) {

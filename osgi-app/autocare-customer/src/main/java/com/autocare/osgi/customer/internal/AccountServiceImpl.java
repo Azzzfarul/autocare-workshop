@@ -12,6 +12,7 @@ import org.osgi.service.component.annotations.Reference;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -123,6 +124,6 @@ public class AccountServiceImpl implements AccountService {
     }
 
     private static String key(String email) {
-        return email.strip().toLowerCase();
+        return email.strip().toLowerCase(Locale.ROOT);
     }
 }

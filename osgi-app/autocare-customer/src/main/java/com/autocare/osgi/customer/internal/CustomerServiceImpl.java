@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -307,7 +308,7 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     private Vehicle checked(Vehicle v) {
-        String vin = v.vin().strip().toUpperCase();
+        String vin = v.vin().strip().toUpperCase(Locale.ROOT);
         if (v.make().isBlank() || v.model().isBlank()) {
             throw new CustomerException("Make and model are required");
         }
@@ -325,11 +326,11 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     private static boolean matches(String text, Stream<String> values) {
-        String wanted = text.strip().toLowerCase();
-        return values.anyMatch(value -> value.toLowerCase().contains(wanted));
+        String wanted = text.strip().toLowerCase(Locale.ROOT);
+        return values.anyMatch(value -> value.toLowerCase(Locale.ROOT).contains(wanted));
     }
 
     private static String key(String plate) {
-        return plate.strip().toUpperCase();
+        return plate.strip().toUpperCase(Locale.ROOT);
     }
 }

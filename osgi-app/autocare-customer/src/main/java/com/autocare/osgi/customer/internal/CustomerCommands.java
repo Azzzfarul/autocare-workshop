@@ -20,6 +20,7 @@ import org.osgi.service.component.annotations.Reference;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -134,7 +135,7 @@ public class CustomerCommands {
             // someone else's vehicle looks the same as one that does not exist
             Vehicle vehicle = customers.vehiclesOf(me.id()).stream()
                     .filter(v -> v.plate().equalsIgnoreCase(plate.strip())).findFirst()
-                    .orElseThrow(() -> new CustomerException("No vehicle " + plate.strip().toUpperCase()));
+                    .orElseThrow(() -> new CustomerException("No vehicle " + plate.strip().toUpperCase(Locale.ROOT)));
             print(vehicle);
             printRecords(vehicle);
         });
@@ -234,7 +235,7 @@ public class CustomerCommands {
     public void deletevehicle(String plate) {
         asStaff(staff -> {
             customers.deleteVehicle(plate);
-            System.out.println("Vehicle " + plate.toUpperCase() + " deleted");
+            System.out.println("Vehicle " + plate.toUpperCase(Locale.ROOT) + " deleted");
         });
     }
 
@@ -345,7 +346,7 @@ public class CustomerCommands {
 
     private static <E extends Enum<E>> E parse(Class<E> type, String text) {
         try {
-            return Enum.valueOf(type, text.toUpperCase());
+            return Enum.valueOf(type, text.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new CustomerException(text + " is not one of " + List.of(type.getEnumConstants()));
         }

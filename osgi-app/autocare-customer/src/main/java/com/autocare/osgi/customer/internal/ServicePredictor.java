@@ -32,6 +32,7 @@ final class ServicePredictor {
         LocalDate dueByTime = start.date().plusMonths(INTERVAL_MONTHS);
         int dueKm = start.km() + INTERVAL_KM;
 
+        // pace over all readings, not since the last service: right after a service there would be nothing to measure
         long days = ChronoUnit.DAYS.between(first.date(), last.date());
         int distance = last.km() - first.km();
         if (days == 0 || distance == 0) {

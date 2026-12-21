@@ -162,6 +162,15 @@ class CustomerServiceImplTest {
     }
 
     @Test
+    void prediction_stillUsesMileageRightAfterAService() {
+        // 7,700 km in 120 days is 64.2 a day, so the next 10,000 km take 156 days
+        service.addMileage(MYVI, 48_900, TODAY, "", true);
+        ServicePrediction p = service.predictNextService(MYVI);
+        assertTrue(p.byMileage());
+        assertEquals(TODAY.plusDays(156), p.dueDate());
+    }
+
+    @Test
     void prediction_usesTimeWithFewerThanTwoReadings() {
         assertEquals(TODAY.plusMonths(6), service.predictNextService(SAGA).dueDate());
         assertNull(service.predictNextService(SAGA).dueKm());
