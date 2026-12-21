@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Customers')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{customer/_subnav :: subnav('customers')}"></div>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
+        <form method="get" th:action="@{/customers}" class="d-flex gap-2" role="search">
+            <input type="search" name="q" size="28" class="form-control" th:value="${q}" placeholder="Name, email, phone or plate" aria-label="Search customers">
+            <button type="submit" class="btn btn-outline-secondary">Search</button>
+        </form>
+        <a class="btn btn-primary" th:href="@{/customers/new}">New customer</a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Name</th><th>Email</th><th>Phone</th><th>Vehicles</th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${customers}">
+                <td><a th:href="@{/customers/{id}(id=${c.id})}" th:text="${c.firstName + ' ' + c.lastName}"></a></td>
+                <td th:text="${c.email}"></td>
+                <td th:text="${c.phone}"></td>
+                <td><a class="badge text-bg-light text-decoration-none me-1" th:each="v : ${c.vehicles}" th:href="@{/vehicles/{id}(id=${v.id})}" th:text="${v.licensePlate}"></a></td>
+            </tr>
+            <tr th:if="${customers.empty}"><td colspan="4" class="text-muted">No customers found.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <nav th:replace="~{customer/_subnav :: pager(${customers}, @{/customers(q=${q})})}"></nav>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

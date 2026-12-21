@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Vehicle records shown both to staff (vehicle/detail) and to the owner (account/portal-vehicle). -->
+
+<span th:fragment="expiryBadge(d)" class="badge"
+      th:classappend="${d.status.name() == 'EXPIRED'} ? 'bg-danger' : (${d.status.name() == 'DUE_SOON'} ? 'bg-warning text-dark' : (${d.status.name() == 'OK'} ? 'bg-success' : 'bg-secondary'))"
+      th:text="${d.timeLeft()}"></span>
+
+<ul th:fragment="documents(documents)" class="list-group list-group-flush">
+    <li class="list-group-item d-flex justify-content-between align-items-center" th:each="d : ${documents}">
+        <span th:text="${d.document.label + (d.expiry == null ? '' : ' until ' + #temporals.format(d.expiry, 'yyyy-MM-dd'))}"></span>
+        <span th:replace="~{vehicle/_records :: expiryBadge(${d})}"></span>
+    </li>
+</ul>
+
+<div th:fragment="prediction(p)">
+    <div class="h5 mb-1">
+        <span th:text="${p.dueDate}"></span>
+        <span class="badge bg-danger" th:if="${p.overdue()}">overdue</span>
+    </div>
+    <p class="small text-muted mb-0">
+        <span th:text="${p.byMileage} ? 'Predicted from mileage.' : 'Based on 6 months between services.'"></span>
+        <span th:if="${p.dueKm != null}" th:text="'Due at ' + ${#numbers.formatInteger(p.dueKm, 1, 'COMMA')} + ' km.'"></span>
+        <span th:if="${p.kmPerDay != null}" th:text="'Average use: ' + ${#numbers.formatDecimal(p.kmPerDay, 1, 1)} + ' km a day.'"></span>
+    </p>
+</div>
+
+<table th:fragment="readings(readings)" class="table table-sm mb-0">
+    <thead class="table-light"><tr><th>Date</th><th class="text-end">Mileage</th><th>Note</th></tr></thead>
+    <tbody>
+    <tr th:each="r : ${readings}">
+        <td th:text="${r.date}"></td>
+        <td class="text-end" th:text="${#numbers.formatInteger(r.km, 1, 'COMMA')} + ' km'"></td>
+        <td><span class="badge bg-info text-dark" th:if="${r.service}">service</span> <span th:text="${r.note}"></span></td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(readings)}"><td colspan="3" class="text-muted">No readings yet.</td></tr>
+    </tbody>
+</table>
+
+<table th:fragment="serviceHistory(workOrders)" class="table table-sm mb-0">
+    <thead class="table-light"><tr><th>Date</th><th>Work order</th><th>Services</th><th>Status</th></tr></thead>
+    <tbody>
+    <tr th:each="w : ${workOrders}">
+        <td th:text="${#temporals.format(w.createdAt.atZone(T(java.time.ZoneId).systemDefault()), 'yyyy-MM-dd')}"></td>
+        <td th:text="'WO-' + ${w.id}"></td>
+        <td><div th:each="item : ${w.items}" th:text="${item.serviceType.name}"></div><span class="text-muted" th:if="${#lists.isEmpty(w.items)}">-</span></td>
+        <td th:text="${w.status.name().replace('_', ' ').toLowerCase()}"></td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(workOrders)}"><td colspan="4" class="text-muted">No service history yet.</td></tr>
+    </tbody>
+</table>
+</body>
+</html>

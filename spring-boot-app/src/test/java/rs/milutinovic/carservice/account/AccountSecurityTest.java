@@ -105,6 +105,8 @@ class AccountSecurityTest {
     @CsvSource({
             "ADMIN,           /customers,      200",
             "ADMIN,           /my,             403",
+            "ADMIN,           /admin/accounts, 200",
+            "ADMIN,           /some-new-page,  404",
             "SERVICE_ADVISOR, /customers,      200",
             "SERVICE_ADVISOR, /appointments,   200",
             "SERVICE_ADVISOR, /work-orders,    200",
@@ -121,7 +123,7 @@ class AccountSecurityTest {
             "CUSTOMER,        /admin/accounts, 403",
             "CUSTOMER,        /some-new-page,  403"})
     void eachRole_opensOnlyItsOwnPages(String role, String path, int expectedStatus) throws Exception {
-        mockMvc.perform(get(path).with(user("someone").roles(role)))
+        mockMvc.perform(get(path).with(user("ahmad@example.com").roles(role)))
                 .andExpect(status().is(expectedStatus));
     }
 
@@ -137,7 +139,7 @@ class AccountSecurityTest {
                 .andExpect(content().string(containsString("staff@example.com")))
                 .andExpect(content().string(containsString("Service advisor")))
                 .andExpect(content().string(containsString("href=\"/inventory\"")));
-        mockMvc.perform(get("/my").with(user("owner@example.com").roles("CUSTOMER")))
+        mockMvc.perform(get("/my").with(user("ahmad@example.com").roles("CUSTOMER")))
                 .andExpect(content().string(containsString("href=\"/my\"")))
                 .andExpect(content().string(not(containsString("href=\"/inventory\""))));
         mockMvc.perform(get("/login"))
@@ -149,7 +151,7 @@ class AccountSecurityTest {
     // ---------- Open on purpose ----------
 
     @ParameterizedTest
-    @ValueSource(strings = {"/login", "/css/app.css", "/api/customers", "/v3/api-docs", "/swagger-ui/index.html",
+    @ValueSource(strings = {"/login", "/register", "/css/app.css", "/api/customers", "/v3/api-docs", "/swagger-ui/index.html",
             "/actuator/health"})
     void openPaths_needNoLogin(String path) throws Exception {
         mockMvc.perform(get(path)).andExpect(status().isOk());

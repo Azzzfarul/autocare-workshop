@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.milutinovic.carservice.common.exception.DuplicateResourceException;
+import rs.milutinovic.carservice.common.exception.InvalidStateException;
 import rs.milutinovic.carservice.common.exception.ResourceNotFoundException;
 import rs.milutinovic.carservice.customer.Customer;
 import rs.milutinovic.carservice.customer.CustomerRepository;
@@ -41,6 +42,28 @@ public class VehicleService {
                 .orElseThrow(() -> new ResourceNotFoundException("Vehicle", id));
     }
 
+    /**
+     * Loads a vehicle to change it, and locks its row until the transaction ends. Two staff members changing the same
+     * vehicle then take turns, and the second one is checked against what the first one saved.
+     */
+    @Transactional
+    public Vehicle getForUpdate(Long id) {
+        return vehicleRepository.findWithLockById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle", id));
+    }
+
+    /** Someone else's vehicle is reported as not found, so a customer cannot find out which ids exist. */
+    public Vehicle getOwnedBy(Long id, Long customerId) {
+        return vehicleRepository.findById(id)
+                .filter(vehicle -> vehicle.getCustomer().getId().equals(customerId))
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle", id));
+    }
+
+    /** Finds vehicles by plate, VIN, make and model, or owner name. */
+    public Page<Vehicle> search(String text, Pageable pageable) {
+        return vehicleRepository.search(text.strip(), pageable);
+    }
+
     public Page<Vehicle> list(Pageable pageable) {
         return vehicleRepository.findAll(pageable);
     }
@@ -54,12 +77,13 @@ public class VehicleService {
 
     @Transactional
     public Vehicle update(Long id, VehicleRequest request) {
-        Vehicle vehicle = getById(id);
-        Customer customer = customerRepository.findById(request.customerId())
-                .orElseThrow(() -> new ResourceNotFoundException("Customer", request.customerId()));
+        Vehicle vehicle = getForUpdate(id);
+        // the owner only changes through OwnershipTransferService, which checks the rules and keeps the history
+        if (!vehicle.getCustomer().getId().equals(request.customerId())) {
+            throw new InvalidStateException("To change the owner, record a JPJ transfer instead of editing the vehicle");
+        }
         validateUnique(request.vin(), request.licensePlate(), id);
 
-        vehicle.setCustomer(customer);
         vehicle.setMake(request.make());
         vehicle.setModel(request.model());
         vehicle.setYear(request.year());

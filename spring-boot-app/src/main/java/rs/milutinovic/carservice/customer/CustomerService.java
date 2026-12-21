@@ -39,6 +39,11 @@ public class CustomerService {
                 .orElseThrow(() -> new ResourceNotFoundException("Customer", id));
     }
 
+    /** Finds customers by name, email, phone or the plate of a vehicle they own. */
+    public Page<Customer> search(String text, Pageable pageable) {
+        return customerRepository.search(text.strip(), pageable);
+    }
+
     public Page<Customer> list(Pageable pageable) {
         return customerRepository.findAll(pageable);
     }

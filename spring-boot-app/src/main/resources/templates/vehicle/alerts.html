@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Expiry alerts')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{customer/_subnav :: subnav('alerts')}"></div>
+    <p class="text-muted">Road tax and insurance that has expired or runs out within 30 days. Open a vehicle to record a renewal.</p>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead class="table-light"><tr><th>Vehicle</th><th>Owner</th><th>Phone</th><th>Document</th><th>Expiry</th><th>Status</th></tr></thead>
+            <tbody>
+            <tr th:each="a : ${alerts}">
+                <td><a th:href="@{/vehicles/{id}(id=${a.vehicle.id})}" th:text="${a.vehicle.licensePlate}"></a></td>
+                <td th:text="${a.vehicle.customer.firstName + ' ' + a.vehicle.customer.lastName}"></td>
+                <td th:text="${a.vehicle.customer.phone}"></td>
+                <td th:text="${a.document.label}"></td>
+                <td th:text="${a.expiry}"></td>
+                <td><span th:replace="~{vehicle/_records :: expiryBadge(${a})}"></span></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(alerts)}"><td colspan="6" class="text-muted">Nothing needs renewing in the next 30 days.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${vehicle.licensePlate})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <a class="small" th:href="@{/my}">Back to my vehicles</a>
+    <h1 class="h3 mt-2 mb-0" th:text="${vehicle.licensePlate}"></h1>
+    <p class="text-muted" th:text="${vehicle.make + ' ' + vehicle.model + ' ' + vehicle.year}"></p>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card mb-4">
+                <div class="card-header fw-bold">Road tax and insurance</div>
+                <ul th:replace="~{vehicle/_records :: documents(${documents})}"></ul>
+            </div>
+            <div class="card">
+                <div class="card-header fw-bold">Next service</div>
+                <div class="card-body"><div th:replace="~{vehicle/_records :: prediction(${prediction})}"></div></div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card mb-4">
+                <div class="card-header fw-bold">Service history</div>
+                <table th:replace="~{vehicle/_records :: serviceHistory(${workOrders})}"></table>
+            </div>
+            <div class="card">
+                <div class="card-header fw-bold">Mileage log</div>
+                <table th:replace="~{vehicle/_records :: readings(${readings})}"></table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

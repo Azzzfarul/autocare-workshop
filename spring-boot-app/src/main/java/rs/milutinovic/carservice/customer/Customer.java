@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import rs.milutinovic.carservice.vehicle.Vehicle;
 
 import java.time.Instant;
@@ -45,6 +46,7 @@ public class Customer {
     private Instant createdAt = Instant.now();
 
     @OneToMany(mappedBy = "customer")
+    @BatchSize(size = 20) // the customer list shows plates: one query per page, not one per customer
     @Builder.Default
     private List<Vehicle> vehicles = new ArrayList<>();
 }

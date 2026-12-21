@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My AutoCare')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <h1 class="h3 mb-3" th:text="'Hello, ' + ${customer.firstName}"></h1>
+
+    <div class="alert alert-warning d-flex justify-content-between align-items-center" th:each="a : ${alerts}">
+        <span th:text="${a.document.label + ' for ' + a.vehicle.licensePlate + ' (' + #temporals.format(a.expiry, 'yyyy-MM-dd') + ')'}"></span>
+        <span th:replace="~{vehicle/_records :: expiryBadge(${a})}"></span>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <h2 class="h5">My vehicles</h2>
+            <div class="list-group">
+                <a class="list-group-item list-group-item-action" th:each="v : ${vehicles}" th:href="@{/my/vehicles/{id}(id=${v.id})}">
+                    <span class="fw-semibold" th:text="${v.licensePlate}"></span>
+                    <span class="text-muted" th:text="${v.make + ' ' + v.model + ' ' + v.year}"></span>
+                </a>
+                <div class="list-group-item text-muted" th:if="${#lists.isEmpty(vehicles)}">No vehicles yet. We will add your vehicle when you bring it in.</div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <h2 class="h5">My details</h2>
+            <dl class="row mb-1">
+                <dt class="col-4">Name</dt><dd class="col-8" th:text="${customer.firstName + ' ' + customer.lastName}"></dd>
+                <dt class="col-4">Email</dt><dd class="col-8" th:text="${customer.email}"></dd>
+                <dt class="col-4">Phone</dt><dd class="col-8" th:text="${customer.phone}"></dd>
+                <dt class="col-4">Address</dt><dd class="col-8" th:text="${customer.address} ?: '-'"></dd>
+            </dl>
+            <p class="small text-muted">Something wrong? Ask the workshop to update it.</p>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

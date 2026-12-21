@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${id == null} ? 'New customer' : 'Edit customer')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4" style="max-width: 620px">
+    <div th:replace="~{customer/_subnav :: subnav('customers')}"></div>
+    <h1 class="h3 mb-3" th:text="${id == null} ? 'New customer' : 'Edit customer'"></h1>
+
+    <form method="post" th:action="${id == null} ? @{/customers} : @{/customers/{id}(id=${id})}" th:object="${form}">
+        <div th:replace="~{customer/_subnav :: formErrors}"></div>
+        <div th:replace="~{customer/_subnav :: field('firstName', 'First name', 'text')}"></div>
+        <div th:replace="~{customer/_subnav :: field('lastName', 'Last name', 'text')}"></div>
+        <div th:replace="~{customer/_subnav :: field('email', 'Email', 'email')}"></div>
+        <div th:replace="~{customer/_subnav :: field('phone', 'Phone', 'tel')}"></div>
+        <div th:replace="~{customer/_subnav :: field('address', 'Address (optional)', 'text')}"></div>
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-link" th:href="${id == null} ? @{/customers} : @{/customers/{id}(id=${id})}">Cancel</a>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

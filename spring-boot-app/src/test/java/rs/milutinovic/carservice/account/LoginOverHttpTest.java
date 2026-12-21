@@ -1,6 +1,7 @@
 package rs.milutinovic.carservice.account;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
@@ -28,6 +29,8 @@ class LoginOverHttpTest {
     private static final Pattern CSRF = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"");
 
     @LocalServerPort private int port;
+    @Autowired private AccountService accountService;
+    @Autowired private UserAccountRepository accountRepository;
 
     private final HttpClient browser = HttpClient.newBuilder()
             .cookieHandler(new CookieManager()).followRedirects(HttpClient.Redirect.NORMAL).build();
@@ -47,6 +50,28 @@ class LoginOverHttpTest {
         HttpResponse<String> response = post("/login", "username=admin%40example.com&password=admin123");
         assertThat(response.statusCode()).isEqualTo(403);
         assertThat(response.body()).contains("Access denied");
+    }
+
+    @Test
+    void disablingAnAccount_endsItsOpenSession() throws Exception {
+        logIn("advisor@example.com", "advisor123");
+        assertThat(open("/customers").statusCode()).isEqualTo(200);
+
+        Long id = accountRepository.findByEmailIgnoreCase("advisor@example.com").orElseThrow().getId();
+        accountService.setEnabled(id, false, "admin@example.com");
+        assertThat(open("/customers").uri().getPath()).isEqualTo("/login");
+
+        accountService.setEnabled(id, true, "admin@example.com");
+    }
+
+    @Test
+    void unknownPage_showsAnErrorPage_notJson() throws Exception {
+        logIn("admin@example.com", "admin123");
+        HttpResponse<String> missing = open("/customers/999999");
+        assertThat(missing.statusCode()).isEqualTo(404);
+        assertThat(missing.body()).contains("Page not found", "Back to home");
+        assertThat(open("/no-such-page").body()).contains("Page not found");
+        assertThat(open("/customers/abc").body()).contains("Something went wrong");
     }
 
     @Test
@@ -74,7 +99,8 @@ class LoginOverHttpTest {
     }
 
     private HttpRequest.Builder request(String path) {
-        return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).header("Accept", "text/html");
+        return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .header("Accept", "text/html,application/xhtml+xml,*/*;q=0.8");
     }
 
     private HttpResponse<String> send(HttpRequest.Builder request) throws IOException, InterruptedException {

@@ -77,6 +77,8 @@ Run the tests with `mvnw.cmd test`.
 | Service advisor | `advisor@example.com` | `advisor123` | All staff pages |
 | Customer | `ahmad@example.com` | `customer123` | Only the customer portal, `/my` |
 
+Customers can also create their own login at `/register`. Staff logins are created by an admin at `/admin/accounts`.
+
 The REST API, Swagger and the database console need no login, so they are easy to test and demo.
 The access rules are in `config/SecurityConfig.java`. Any page not listed there is staff-only.
 
@@ -106,6 +108,7 @@ Press `Ctrl+C` to quit.
 3. **Keep base-app code as it is** unless your module modifies it on purpose (for example Module 3's status flow or Module 5's invoices). Mark what you changed, because the report has to show existing vs new work.
 4. **Web pages**: use the shared layout (copy `coming-soon.html` as a starting point) and put your templates in `src/main/resources/templates/<your-package>/`.
    - Write forms with `th:action="@{...}"`, not plain `action`. Otherwise the form has no CSRF token and submitting it gives "Access denied".
+   - To run an action from a form, use `PageActions` in `common/web`. It turns a business error into a message on the page. See `VehiclePageController`.
    - In tests, add `@WithMockUser(roles = "ADMIN")` to open a page, and `.with(csrf())` to every web form POST. `/api` calls need neither. See `InventoryFlowIntegrationTest`.
    - Don't show module numbers ("Module 3"), the course code, the group number or member names on a page. The site should look like a real product, and `WebPagesTest.pagesShowNoAssignmentWording` fails if it finds wording like this.
 5. **OSGi bundles**: public interfaces and models go in an exported `api` package; implementations go in `internal`. Store data in memory (for example a `ConcurrentHashMap`). To use another module, depend on its `api` package and get its service with `@Reference`.
