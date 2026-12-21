@@ -168,6 +168,12 @@ class CustomerVehiclePagesTest {
     }
 
     @Test
+    void renewalWithoutADate_isABadRequest() throws Exception {
+        mockMvc.perform(post("/vehicles/{id}/renewals", vehicle("VKA8821").getId()).with(csrf())
+                .param("document", "ROAD_TAX").param("newExpiry", "")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void alerts_disappearAfterARenewal() throws Exception {
         mockMvc.perform(get("/vehicles/alerts"))
                 .andExpect(content().string(containsString("VKA8821"))).andExpect(content().string(containsString("expired 5 day(s) ago")));

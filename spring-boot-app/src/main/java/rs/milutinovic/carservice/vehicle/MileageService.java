@@ -24,7 +24,7 @@ public class MileageService {
 
     @Transactional
     public MileageReading addReading(Long vehicleId, int km, LocalDate date, String note, boolean service) {
-        Vehicle vehicle = vehicleService.getById(vehicleId);
+        Vehicle vehicle = vehicleService.getForUpdate(vehicleId);
         if (km < 0 || km > MAX_KM) {
             throw new InvalidStateException("Mileage must be between 0 and " + MAX_KM + " km");
         }

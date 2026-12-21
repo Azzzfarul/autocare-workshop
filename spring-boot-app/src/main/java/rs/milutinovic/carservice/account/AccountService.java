@@ -99,9 +99,9 @@ public class AccountService {
         return existing;
     }
 
-    /** "+60 12-345 6789" and "012-3456789" are the same number. */
+    /** "+60 12-345 6789", "0060123456789" and "012-3456789" are the same number. */
     private static String comparablePhone(String phone) {
-        return phone.replaceAll("\\D", "").replaceFirst("^(60|0)", "");
+        return phone.replaceAll("\\D", "").replaceFirst("^(0060|60|0)", "");
     }
 
     private void requireEmailWithoutAccount(String email) {

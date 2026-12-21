@@ -30,7 +30,7 @@ public class OwnershipTransferService {
     @Transactional
     public OwnershipTransfer transfer(Long vehicleId, Long newOwnerId, String jpjReference, LocalDate transferDate,
                                       String recordedBy) {
-        Vehicle vehicle = vehicleService.getById(vehicleId);
+        Vehicle vehicle = vehicleService.getForUpdate(vehicleId);
         Customer newOwner = customerService.getById(newOwnerId);
         Customer oldOwner = vehicle.getCustomer();
 

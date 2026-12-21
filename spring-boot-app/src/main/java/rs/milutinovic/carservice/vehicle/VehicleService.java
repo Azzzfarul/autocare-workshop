@@ -42,6 +42,16 @@ public class VehicleService {
                 .orElseThrow(() -> new ResourceNotFoundException("Vehicle", id));
     }
 
+    /**
+     * Loads a vehicle to change it, and locks its row until the transaction ends. Two staff members changing the same
+     * vehicle then take turns, and the second one is checked against what the first one saved.
+     */
+    @Transactional
+    public Vehicle getForUpdate(Long id) {
+        return vehicleRepository.findWithLockById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle", id));
+    }
+
     /** Someone else's vehicle is reported as not found, so a customer cannot find out which ids exist. */
     public Vehicle getOwnedBy(Long id, Long customerId) {
         return vehicleRepository.findById(id)
@@ -67,7 +77,7 @@ public class VehicleService {
 
     @Transactional
     public Vehicle update(Long id, VehicleRequest request) {
-        Vehicle vehicle = getById(id);
+        Vehicle vehicle = getForUpdate(id);
         // the owner only changes through OwnershipTransferService, which checks the rules and keeps the history
         if (!vehicle.getCustomer().getId().equals(request.customerId())) {
             throw new InvalidStateException("To change the owner, record a JPJ transfer instead of editing the vehicle");

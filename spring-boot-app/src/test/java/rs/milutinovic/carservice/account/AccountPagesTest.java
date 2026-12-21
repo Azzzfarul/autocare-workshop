@@ -3,6 +3,7 @@ package rs.milutinovic.carservice.account;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -67,12 +68,13 @@ class AccountPagesTest {
                 .andExpect(authenticated().withRoles("CUSTOMER"));
     }
 
-    @Test
-    void registration_linksAnExistingCustomer_insteadOfAddingASecondOne() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"+60 12-345 6789", "0060 12-345 6789", "0123456789"})
+    void registration_linksAnExistingCustomer_insteadOfAddingASecondOne(String phone) throws Exception {
         Customer existing = staffCreatedCustomer();
         long before = customerRepository.count();
 
-        register("SITI@example.com", "+60 12-345 6789", "longenough").andExpect(redirectedUrl("/login?registered"));
+        register("SITI@example.com", phone, "longenough").andExpect(redirectedUrl("/login?registered"));
 
         assertThat(customerRepository.count()).isEqualTo(before);
         assertThat(accountRepository.findByCustomerId(existing.getId())).isPresent();

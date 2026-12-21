@@ -47,7 +47,7 @@ public class ExpiryService {
         if (!newExpiry.isAfter(LocalDate.now())) {
             throw new InvalidStateException("The new expiry date must be in the future");
         }
-        Vehicle vehicle = vehicleService.getById(vehicleId);
+        Vehicle vehicle = vehicleService.getForUpdate(vehicleId);
         switch (document) {
             case ROAD_TAX -> vehicle.setRoadTaxExpiry(newExpiry);
             case INSURANCE -> vehicle.setInsuranceExpiry(newExpiry);
