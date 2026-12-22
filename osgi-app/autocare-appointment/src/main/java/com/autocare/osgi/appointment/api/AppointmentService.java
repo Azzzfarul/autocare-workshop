@@ -10,9 +10,8 @@ public interface AppointmentService {
     List<ServiceBay> listBays();
     List<Appointment> listAppointments();
 
-    // Use Case 1: Book a service appointment
-    Appointment bookAppointment(long customerId, String customerName,
-                                long vehicleId, String vehiclePlate,
+    // Use Case 1: Book a service appointment (customer & vehicle verified via Module 1)
+    Appointment bookAppointment(String vehiclePlate,
                                 String serviceName, long bayId,
                                 String mechanicName, LocalDate date,
                                 String timeSlot, String notes);
@@ -21,7 +20,7 @@ public interface AppointmentService {
     List<ServiceBay> getAvailableBays(LocalDate date, String timeSlot);
     List<String> getAvailableMechanics(LocalDate date, String timeSlot);
 
-    // Use Case 3: Reschedule or cancel (at least 24 hours before)
+    // Use Case 3: Reschedule or cancel (CONFIRMED only, at least 24 hours before)
     Appointment rescheduleAppointment(long appointmentId, LocalDate newDate, String newTimeSlot, long newBayId);
     Appointment cancelAppointment(long appointmentId);
 

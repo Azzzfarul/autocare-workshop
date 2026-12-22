@@ -18,6 +18,10 @@
             <artifactId>autocare-common</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.autocare</groupId>
+            <artifactId>autocare-customer</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.osgi</groupId>
             <artifactId>osgi.annotation</artifactId>
             <scope>provided</scope>

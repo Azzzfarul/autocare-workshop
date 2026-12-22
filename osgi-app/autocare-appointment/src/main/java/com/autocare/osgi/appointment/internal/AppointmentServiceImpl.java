@@ -7,7 +7,13 @@ import com.autocare.osgi.appointment.api.AppointmentStatus;
 import com.autocare.osgi.appointment.api.ServiceBay;
 import com.autocare.osgi.appointment.api.WalkInEntry;
 import com.autocare.osgi.appointment.api.WalkInStatus;
+import com.autocare.osgi.customer.api.Customer;
+import com.autocare.osgi.customer.api.CustomerException;
+import com.autocare.osgi.customer.api.CustomerService;
+import com.autocare.osgi.customer.api.Vehicle;
+import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Reference;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -21,10 +27,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
-@Component(service = AppointmentService.class)
+@Component(service = AppointmentService.class, immediate = true)
 public class AppointmentServiceImpl implements AppointmentService {
 
+    static final List<String> VALID_TIME_SLOTS = List.of("09:00", "11:00", "14:00", "16:00");
     private static final List<String> ALL_MECHANICS = List.of("Hafiz Rahman", "Kevin Tan", "Daniel Lim");
+
+    @Reference
+    CustomerService customers;
 
     private final AtomicLong baySeq = new AtomicLong(1);
     private final AtomicLong appointmentSeq = new AtomicLong(1);
@@ -35,8 +45,13 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final Map<Long, Appointment> appointments = new ConcurrentHashMap<>();
     private final Map<Long, WalkInEntry> walkIns = new ConcurrentHashMap<>();
 
+    @Activate
+    void activate() {
+        DemoData.load(this);
+    }
+
     @Override
-    public ServiceBay addBay(String name, String bayType) {
+    public synchronized ServiceBay addBay(String name, String bayType) {
         long id = baySeq.getAndIncrement();
         ServiceBay bay = new ServiceBay(id, name, bayType, true);
         bays.put(id, bay);
@@ -59,36 +74,39 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     @Override
-    public Appointment bookAppointment(long customerId, String customerName,
-                                       long vehicleId, String vehiclePlate,
-                                       String serviceName, long bayId,
-                                       String mechanicName, LocalDate date,
-                                       String timeSlot, String notes) {
+    public synchronized Appointment bookAppointment(String vehiclePlate,
+                                                    String serviceName, long bayId,
+                                                    String mechanicName, LocalDate date,
+                                                    String timeSlot, String notes) {
+        if (vehiclePlate == null || vehiclePlate.isBlank()) {
+            throw new AppointmentException("Vehicle plate is required.");
+        }
+        if (serviceName == null || serviceName.isBlank()) {
+            throw new AppointmentException("Service name is required.");
+        }
+
+        String slot = validateFutureSlot(date, timeSlot);
         ServiceBay bay = requireBay(bayId);
 
-        boolean bayTaken = appointments.values().stream()
-                .filter(a -> a.status() != AppointmentStatus.CANCELLED)
-                .anyMatch(a -> a.bayId() == bayId && a.appointmentDate().equals(date) && a.timeSlot().equals(timeSlot));
-        if (bayTaken) {
-            throw new AppointmentException("Service bay " + bay.name() + " is already booked for " + date + " " + timeSlot + ".");
+        Vehicle vehicle;
+        Customer customer;
+        try {
+            vehicle = customers.getVehicle(vehiclePlate);
+            customer = customers.getCustomer(vehicle.ownerId());
+        } catch (CustomerException e) {
+            throw new AppointmentException(e.getMessage());
         }
 
-        if (mechanicName != null && !mechanicName.isBlank()) {
-            boolean mechTaken = appointments.values().stream()
-                    .filter(a -> a.status() != AppointmentStatus.CANCELLED)
-                    .anyMatch(a -> mechanicName.equalsIgnoreCase(a.mechanicName())
-                            && a.appointmentDate().equals(date) && a.timeSlot().equals(timeSlot));
-            if (mechTaken) {
-                throw new AppointmentException("Mechanic " + mechanicName + " is already booked for " + date + " " + timeSlot + ".");
-            }
-        }
+        ensureBayFree(bayId, date, slot, -1L);
+
+        String mechanic = (mechanicName == null || mechanicName.isBlank()) ? "Unassigned" : mechanicName.strip();
+        ensureMechanicFree(mechanic, date, slot, -1L);
 
         long id = appointmentSeq.getAndIncrement();
         Appointment appt = new Appointment(
-                id, customerId, customerName, vehicleId, vehiclePlate,
-                serviceName, bay.id(), bay.name(),
-                (mechanicName == null || mechanicName.isBlank()) ? "Unassigned" : mechanicName,
-                date, timeSlot, notes == null ? "" : notes,
+                id, customer.id(), customer.fullName(), vehicle.plate(),
+                serviceName.strip(), bay.id(), bay.name(), mechanic,
+                date, slot, notes == null ? "" : notes.strip(),
                 AppointmentStatus.CONFIRMED, null, false
         );
         appointments.put(id, appt);
@@ -97,9 +115,14 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     public List<ServiceBay> getAvailableBays(LocalDate date, String timeSlot) {
+        if (date == null) {
+            throw new AppointmentException("Date is required.");
+        }
+        String slot = validateSlot(timeSlot);
+
         Set<Long> bookedBayIds = appointments.values().stream()
                 .filter(a -> a.status() != AppointmentStatus.CANCELLED)
-                .filter(a -> a.appointmentDate().equals(date) && a.timeSlot().equals(timeSlot))
+                .filter(a -> a.appointmentDate().equals(date) && a.timeSlot().equals(slot))
                 .map(Appointment::bayId)
                 .collect(Collectors.toSet());
 
@@ -112,15 +135,20 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     public List<String> getAvailableMechanics(LocalDate date, String timeSlot) {
+        if (date == null) {
+            throw new AppointmentException("Date is required.");
+        }
+        String slot = validateSlot(timeSlot);
+
         Set<String> bookedMechanics = appointments.values().stream()
                 .filter(a -> a.status() != AppointmentStatus.CANCELLED)
-                .filter(a -> a.appointmentDate().equals(date) && a.timeSlot().equals(timeSlot))
-                .map(Appointment::mechanicName)
+                .filter(a -> a.appointmentDate().equals(date) && a.timeSlot().equals(slot))
+                .map(a -> a.mechanicName().toLowerCase())
                 .collect(Collectors.toSet());
 
         List<String> free = new ArrayList<>();
         for (String m : ALL_MECHANICS) {
-            if (!bookedMechanics.contains(m)) {
+            if (!bookedMechanics.contains(m.toLowerCase())) {
                 free.add(m);
             }
         }
@@ -128,37 +156,38 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     @Override
-    public Appointment rescheduleAppointment(long appointmentId, LocalDate newDate, String newTimeSlot, long newBayId) {
+    public synchronized Appointment rescheduleAppointment(long appointmentId, LocalDate newDate,
+                                                          String newTimeSlot, long newBayId) {
         Appointment existing = requireAppointment(appointmentId);
+        requireConfirmed(existing, "rescheduled");
         enforce24HourRule(existing);
+
+        String slot = validateFutureSlot(newDate, newTimeSlot);
         ServiceBay newBay = requireBay(newBayId);
 
-        boolean slotTaken = appointments.values().stream()
-                .filter(a -> a.id() != appointmentId && a.status() != AppointmentStatus.CANCELLED)
-                .anyMatch(a -> a.bayId() == newBayId && a.appointmentDate().equals(newDate) && a.timeSlot().equals(newTimeSlot));
-        if (slotTaken) {
-            throw new AppointmentException("New bay/slot is already occupied.");
-        }
+        ensureBayFree(newBayId, newDate, slot, appointmentId);
+        ensureMechanicFree(existing.mechanicName(), newDate, slot, appointmentId);
 
         Appointment updated = new Appointment(
                 existing.id(), existing.customerId(), existing.customerName(),
-                existing.vehicleId(), existing.vehiclePlate(), existing.serviceName(),
+                existing.vehiclePlate(), existing.serviceName(),
                 newBay.id(), newBay.name(), existing.mechanicName(),
-                newDate, newTimeSlot, existing.notes(),
-                existing.status(), existing.workOrderId(), existing.reminderSent()
+                newDate, slot, existing.notes(),
+                existing.status(), existing.workOrderId(), false
         );
         appointments.put(appointmentId, updated);
         return updated;
     }
 
     @Override
-    public Appointment cancelAppointment(long appointmentId) {
+    public synchronized Appointment cancelAppointment(long appointmentId) {
         Appointment existing = requireAppointment(appointmentId);
+        requireConfirmed(existing, "cancelled");
         enforce24HourRule(existing);
 
         Appointment cancelled = new Appointment(
                 existing.id(), existing.customerId(), existing.customerName(),
-                existing.vehicleId(), existing.vehiclePlate(), existing.serviceName(),
+                existing.vehiclePlate(), existing.serviceName(),
                 existing.bayId(), existing.bayName(), existing.mechanicName(),
                 existing.appointmentDate(), existing.timeSlot(), existing.notes(),
                 AppointmentStatus.CANCELLED, existing.workOrderId(), existing.reminderSent()
@@ -168,7 +197,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     @Override
-    public WalkInEntry addWalkIn(String customerName, String phone, String vehiclePlate, String serviceName) {
+    public synchronized WalkInEntry addWalkIn(String customerName, String phone, String vehiclePlate, String serviceName) {
         long id = walkInSeq.getAndIncrement();
         String queueNo = String.format("W-%03d", id);
         WalkInEntry entry = new WalkInEntry(
@@ -180,7 +209,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     @Override
-    public WalkInEntry updateWalkInStatus(long walkInId, WalkInStatus status) {
+    public synchronized WalkInEntry updateWalkInStatus(long walkInId, WalkInStatus status) {
         WalkInEntry existing = walkIns.get(walkInId);
         if (existing == null) {
             throw new AppointmentException("Walk-in entry not found: " + walkInId);
@@ -202,7 +231,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     @Override
-    public Appointment convertToWorkOrder(long appointmentId) {
+    public synchronized Appointment convertToWorkOrder(long appointmentId) {
         Appointment existing = requireAppointment(appointmentId);
         if (existing.status() == AppointmentStatus.CANCELLED) {
             throw new AppointmentException("Cannot convert a cancelled appointment to a work order.");
@@ -214,7 +243,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         long woId = workOrderSeq.getAndIncrement();
         Appointment converted = new Appointment(
                 existing.id(), existing.customerId(), existing.customerName(),
-                existing.vehicleId(), existing.vehiclePlate(), existing.serviceName(),
+                existing.vehiclePlate(), existing.serviceName(),
                 existing.bayId(), existing.bayName(), existing.mechanicName(),
                 existing.appointmentDate(), existing.timeSlot(), existing.notes(),
                 AppointmentStatus.CONVERTED_TO_WORK_ORDER, woId, existing.reminderSent()
@@ -236,11 +265,11 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     @Override
-    public Appointment markReminderSent(long appointmentId) {
+    public synchronized Appointment markReminderSent(long appointmentId) {
         Appointment existing = requireAppointment(appointmentId);
         Appointment updated = new Appointment(
                 existing.id(), existing.customerId(), existing.customerName(),
-                existing.vehicleId(), existing.vehiclePlate(), existing.serviceName(),
+                existing.vehiclePlate(), existing.serviceName(),
                 existing.bayId(), existing.bayName(), existing.mechanicName(),
                 existing.appointmentDate(), existing.timeSlot(), existing.notes(),
                 existing.status(), existing.workOrderId(), true
@@ -265,7 +294,64 @@ public class AppointmentServiceImpl implements AppointmentService {
         return appt;
     }
 
-    private void enforce24HourRule(Appointment appt) {
+    private static void requireConfirmed(Appointment appt, String action) {
+        if (appt.status() != AppointmentStatus.CONFIRMED) {
+            throw new AppointmentException("Only CONFIRMED appointments can be " + action
+                    + " (current status: " + appt.status() + ").");
+        }
+    }
+
+    private static String validateSlot(String timeSlot) {
+        if (timeSlot == null || timeSlot.isBlank()) {
+            throw new AppointmentException("Time slot is required. Allowed slots: "
+                    + String.join(", ", VALID_TIME_SLOTS) + ".");
+        }
+        String slot = timeSlot.strip();
+        if (!VALID_TIME_SLOTS.contains(slot)) {
+            throw new AppointmentException("Invalid time slot '" + slot + "'. Allowed slots: "
+                    + String.join(", ", VALID_TIME_SLOTS) + ".");
+        }
+        return slot;
+    }
+
+    private static String validateFutureSlot(LocalDate date, String timeSlot) {
+        if (date == null) {
+            throw new AppointmentException("Appointment date is required.");
+        }
+        String slot = validateSlot(timeSlot);
+        if (date.isBefore(LocalDate.now())) {
+            throw new AppointmentException("Appointment date cannot be in the past.");
+        }
+        if (LocalDateTime.of(date, LocalTime.parse(slot)).isBefore(LocalDateTime.now())) {
+            throw new AppointmentException("Appointment date and time cannot be in the past.");
+        }
+        return slot;
+    }
+
+    private void ensureBayFree(long bayId, LocalDate date, String slot, long excludeId) {
+        ServiceBay bay = requireBay(bayId);
+        boolean taken = appointments.values().stream()
+                .filter(a -> a.id() != excludeId && a.status() != AppointmentStatus.CANCELLED)
+                .anyMatch(a -> a.bayId() == bayId && a.appointmentDate().equals(date) && a.timeSlot().equals(slot));
+        if (taken) {
+            throw new AppointmentException("Service bay " + bay.name() + " is already booked for " + date + " " + slot + ".");
+        }
+    }
+
+    private void ensureMechanicFree(String mechanicName, LocalDate date, String slot, long excludeId) {
+        if (mechanicName == null || mechanicName.isBlank() || "Unassigned".equalsIgnoreCase(mechanicName)) {
+            return;
+        }
+        boolean taken = appointments.values().stream()
+                .filter(a -> a.id() != excludeId && a.status() != AppointmentStatus.CANCELLED)
+                .anyMatch(a -> mechanicName.equalsIgnoreCase(a.mechanicName())
+                        && a.appointmentDate().equals(date) && a.timeSlot().equals(slot));
+        if (taken) {
+            throw new AppointmentException("Mechanic " + mechanicName + " is already booked for " + date + " " + slot + ".");
+        }
+    }
+
+    private static void enforce24HourRule(Appointment appt) {
         LocalTime slotTime = LocalTime.parse(appt.timeSlot());
         LocalDateTime scheduled = LocalDateTime.of(appt.appointmentDate(), slotTime);
         if (LocalDateTime.now().isAfter(scheduled.minusHours(24))) {

@@ -6,7 +6,6 @@ public record Appointment(
         long id,
         long customerId,
         String customerName,
-        long vehicleId,
         String vehiclePlate,
         String serviceName,
         long bayId,
