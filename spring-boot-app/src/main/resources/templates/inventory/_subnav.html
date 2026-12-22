@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Module 4 header, tabs and flash messages. Usage: <div th:replace="~{inventory/_subnav :: subnav('overview')}"></div> -->
+<div th:fragment="subnav(active)">
+    <div class="mb-3">
+        <h1 class="h3 mb-0">Parts Inventory &amp; Procurement</h1>
+        <small class="text-muted">Parts catalogue, stock, low-stock alerts, purchase orders and goods received</small>
+    </div>
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item"><a class="nav-link" th:classappend="${active == 'overview'} ? 'active'" th:href="@{/inventory}">Stock &amp; alerts</a></li>
+        <li class="nav-item"><a class="nav-link" th:classappend="${active == 'work-orders'} ? 'active'" th:href="@{/inventory/work-orders}">Parts on work orders</a></li>
+        <li class="nav-item"><a class="nav-link" th:classappend="${active == 'purchase-orders'} ? 'active'" th:href="@{/inventory/purchase-orders}">Purchase orders</a></li>
+        <li class="nav-item"><a class="nav-link" th:classappend="${active == 'new-part'} ? 'active'" th:href="@{/inventory/parts/new}">+ New part</a></li>
+    </ul>
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+</div>
+</body>
+</html>

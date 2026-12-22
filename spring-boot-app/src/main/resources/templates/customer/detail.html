@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${customer.firstName + ' ' + customer.lastName})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{customer/_subnav :: subnav('customers')}"></div>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0" th:text="${customer.firstName + ' ' + customer.lastName}"></h1>
+        <div class="d-flex gap-2">
+            <a class="btn btn-sm btn-outline-primary" th:href="@{/customers/{id}/edit(id=${customer.id})}">Edit</a>
+            <form method="post" th:action="@{/customers/{id}/delete(id=${customer.id})}" onsubmit="return confirm('Delete this customer?')">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+        </div>
+    </div>
+
+    <dl class="row mb-4">
+        <dt class="col-sm-3">Email</dt><dd class="col-sm-9" th:text="${customer.email}"></dd>
+        <dt class="col-sm-3">Phone</dt><dd class="col-sm-9" th:text="${customer.phone}"></dd>
+        <dt class="col-sm-3">Address</dt><dd class="col-sm-9" th:text="${customer.address} ?: '-'"></dd>
+        <dt class="col-sm-3">Portal login</dt><dd class="col-sm-9" th:text="${account == null} ? 'none' : ${account.email + (account.enabled ? '' : ' (disabled)')}"></dd>
+    </dl>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">Vehicles</h2>
+        <a class="btn btn-sm btn-primary" th:href="@{/vehicles/new(customerId=${customer.id})}">Add vehicle</a>
+    </div>
+    <ul class="list-group">
+        <li class="list-group-item" th:each="v : ${vehicles}">
+            <a th:href="@{/vehicles/{id}(id=${v.id})}" th:text="${v.licensePlate}"></a>
+            <span class="text-muted" th:text="${v.make + ' ' + v.model + ' ' + v.year}"></span>
+        </li>
+        <li class="list-group-item text-muted" th:if="${#lists.isEmpty(vehicles)}">No vehicles yet.</li>
+    </ul>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

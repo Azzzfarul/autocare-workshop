@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${id == null} ? 'New vehicle' : 'Edit vehicle')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4" style="max-width: 620px">
+    <div th:replace="~{customer/_subnav :: subnav('vehicles')}"></div>
+    <h1 class="h3 mb-3" th:text="${id == null} ? 'New vehicle' : 'Edit vehicle'"></h1>
+
+    <form method="post" th:action="${id == null} ? @{/vehicles} : @{/vehicles/{id}(id=${id})}" th:object="${form}">
+        <div th:replace="~{customer/_subnav :: formErrors}"></div>
+        <div class="mb-3" th:if="${id == null}">
+            <label class="form-label" for="customerId">Owner</label>
+            <select id="customerId" class="form-select" th:field="*{customerId}" th:errorclass="is-invalid">
+                <option value="">Choose a customer</option>
+                <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.firstName + ' ' + c.lastName + ' (' + c.phone + ')'}"></option>
+            </select>
+            <div class="invalid-feedback" th:errors="*{customerId}"></div>
+        </div>
+        <input type="hidden" th:unless="${id == null}" th:field="*{customerId}">
+        <div th:replace="~{customer/_subnav :: field('make', 'Make', 'text')}"></div>
+        <div th:replace="~{customer/_subnav :: field('model', 'Model', 'text')}"></div>
+        <div th:replace="~{customer/_subnav :: field('year', 'Year', 'number')}"></div>
+        <div th:replace="~{customer/_subnav :: field('licensePlate', 'License plate (capital letters, no spaces)', 'text')}"></div>
+        <div th:replace="~{customer/_subnav :: field('vin', 'VIN / chassis number (17 characters)', 'text')}"></div>
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-link" th:href="${id == null} ? @{/vehicles} : @{/vehicles/{id}(id=${id})}">Cancel</a>
+        <p class="form-text" th:unless="${id == null}">To change the owner, record a JPJ transfer on the vehicle page.</p>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

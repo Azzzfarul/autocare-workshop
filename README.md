@@ -16,6 +16,7 @@ autocare-workshop/
 ├── spring-boot-app/          Spring Boot version (web UI + REST API + database)
 │   └── src/main/java/rs/milutinovic/carservice/
 │       ├── customer/, vehicle/       Module 1
+│       ├── account/                  Module 1 (new): login and roles
 │       ├── appointment/              Module 2 (new)
 │       ├── workorder/, mechanic/     Module 3
 │       ├── inventory/                Module 4 (new)
@@ -36,7 +37,7 @@ autocare-workshop/
 
 | Module | Owner | Spring Boot packages | Web page | OSGi bundle |
 |---|---|---|---|---|
-| 1. Customer & Vehicle Management | Azfarul | `customer`, `vehicle` | `/customers` | `autocare-customer` |
+| 1. Customer & Vehicle Management | Azfarul | `customer`, `vehicle`, `account` | `/customers` | `autocare-customer` |
 | 2. Appointment Booking & Scheduling | Insyirah | `appointment` | `/appointments` | `autocare-appointment` |
 | 3. Work Order & Mechanic Workflow | Dong Mingkang | `workorder`, `mechanic` | `/work-orders` | `autocare-workorder` |
 | 4. Parts Inventory & Procurement | Yong Yew Sing | `inventory` | `/inventory` | `autocare-inventory` |
@@ -68,6 +69,19 @@ The database is in memory, so data resets every time the app restarts.
 
 Run the tests with `mvnw.cmd test`.
 
+### Demo logins
+
+| Role | Email | Password | Can open |
+|---|---|---|---|
+| Admin | `admin@example.com` | `admin123` | All staff pages and `/admin` |
+| Service advisor | `advisor@example.com` | `advisor123` | All staff pages |
+| Customer | `ahmad@example.com` | `customer123` | Only the customer portal, `/my` |
+
+Customers can also create their own login at `/register`. Staff logins are created by an admin at `/admin/accounts`.
+
+The REST API, Swagger and the database console need no login, so they are easy to test and demo.
+The access rules are in `config/SecurityConfig.java`. Any page not listed there is staff-only.
+
 ## Run the OSGi app
 
 ```
@@ -84,6 +98,8 @@ You get a `g!` prompt (the Gogo shell). Useful commands:
 | `lb` | List all bundles with their IDs |
 | `stop <id>` / `start <id>` | Stop or start a bundle (try it on a module, then run `autocare:modules` again) |
 | `scr:list` | List Declarative Services components |
+| `customer:login advisor@example.com advisor123` | Log in to Module 1. The demo logins are the same as in the web app |
+| `customer:list`, `customer:alerts`, `customer:show VKA8821` | Try Module 1. All its commands are listed at the top of `CustomerCommands.java` |
 
 Press `Ctrl+C` to quit.
 
@@ -93,7 +109,12 @@ Press `Ctrl+C` to quit.
 2. **Shared files belong to Azfarul**: `pom.xml` files, `templates/fragments/layout.html`, `web/HomeController.java`, `autocare.bndrun`, this README. Ask before changing them.
 3. **Keep base-app code as it is** unless your module modifies it on purpose (for example Module 3's status flow or Module 5's invoices). Mark what you changed, because the report has to show existing vs new work.
 4. **Web pages**: use the shared layout (copy `coming-soon.html` as a starting point) and put your templates in `src/main/resources/templates/<your-package>/`.
+   - Write forms with `th:action="@{...}"`, not plain `action`. Otherwise the form has no CSRF token and submitting it gives "Access denied".
+   - To run an action from a form, use `PageActions` in `common/web`. It turns a business error into a message on the page. See `VehiclePageController`.
+   - In tests, add `@WithMockUser(roles = "ADMIN")` to open a page, and `.with(csrf())` to every web form POST. `/api` calls need neither. See `InventoryFlowIntegrationTest`.
+   - Don't show module numbers ("Module 3"), the course code, the group number or member names on a page. The site should look like a real product, and `WebPagesTest.pagesShowNoAssignmentWording` fails if it finds wording like this.
 5. **OSGi bundles**: public interfaces and models go in an exported `api` package; implementations go in `internal`. Store data in memory (for example a `ConcurrentHashMap`). To use another module, depend on its `api` package and get its service with `@Reference`.
+6. **Database migrations** (`db/migration`, used by MySQL): V5 and V6 belong to Module 1. Use V7 or later, and agree on the number in the group first.
 
 ## Git workflow
 
