@@ -101,6 +101,12 @@ You get a `g!` prompt (the Gogo shell). Useful commands:
 | `customer:login advisor@example.com advisor123` | Log in to Module 1. The demo logins are the same as in the web app |
 | `customer:list`, `customer:alerts`, `customer:show VKA8821` | Try Module 1. All its commands are listed at the top of `CustomerCommands.java` |
 
+| `appointment:bays`, `appointment:list`, `appointment:avail <date> <slot>` | Try Module 2: list bays, list appointments, or check availability (`09:00`, `11:00`, `14:00`, `16:00`) |
+| `appointment:book <plate> "<service>" <bayId> "<mechanic>" <date> <slot>` | Book an appointment (checks customer and plate via Module 1) |
+| `appointment:reschedule <id> <date> <slot> <bayId>` / `appointment:cancel <id>` | Reschedule or cancel a `CONFIRMED` appointment (at least 24 hours before) |
+| `appointment:walkin "<name>" <phone> <plate> "<service>"`, `appointment:walkins`, `appointment:walkinStatus <id> <status>` | Manage the walk-in queue (`WAITING`, `IN_SERVICE`, `DONE`) |
+| `appointment:convert <id>`, `appointment:reminders`, `appointment:remind <id>` | Convert an appointment to a work order or manage 48-hour reminders |
+
 Press `Ctrl+C` to quit.
 
 ## Rules for working together
