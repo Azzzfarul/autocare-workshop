@@ -1,0 +1,30 @@
+Module 3 integration verification — 26 December 2026
+Runtime: Oracle JDK 17.0.11, macOS ARM64
+
+Spring: autocare.workflow.WorkflowTest: 8 tests
+Spring: rs.milutinovic.carservice.CarserviceApiApplicationTests: 1 tests
+Spring: rs.milutinovic.carservice.account.AccountPagesTest: 13 tests
+Spring: rs.milutinovic.carservice.account.AccountSecurityTest: 51 tests
+Spring: rs.milutinovic.carservice.account.LoginOverHttpTest: 5 tests
+Spring: rs.milutinovic.carservice.customer.CustomerControllerIntegrationTest: 4 tests
+Spring: rs.milutinovic.carservice.customer.CustomerVehiclePagesTest: 24 tests
+Spring: rs.milutinovic.carservice.inventory.InventoryDomainTest: 16 tests
+Spring: rs.milutinovic.carservice.inventory.InventoryFlowIntegrationTest: 10 tests
+Spring: rs.milutinovic.carservice.vehicle.ExpiryStatusTest: 5 tests
+Spring: rs.milutinovic.carservice.vehicle.ServicePredictionTest: 7 tests
+Spring: rs.milutinovic.carservice.vehicle.VehicleConcurrencyTest: 3 tests
+Spring: rs.milutinovic.carservice.vehicle.VehicleRecordsIntegrationTest: 9 tests
+Spring: rs.milutinovic.carservice.web.WebPagesTest: 17 tests
+Spring: rs.milutinovic.carservice.workorder.Module3IntegrationTest: 5 tests
+Spring: rs.milutinovic.carservice.workorder.Module3MigrationTest: 1 tests
+Spring: rs.milutinovic.carservice.workorder.WorkOrderFlowIntegrationTest: 1 tests
+Spring: rs.milutinovic.carservice.workorder.WorkOrderServiceTest: 6 tests
+Spring: rs.milutinovic.carservice.workorder.WorkOrderStatusTest: 16 tests
+Spring: rs.milutinovic.carservice.workorder.WorkOrderTest: 2 tests
+Spring total: 204; failures=0; errors=0; skipped=0
+OSGi: com.autocare.osgi.appointment.internal.AppointmentServiceImplTest: 8 tests
+OSGi: com.autocare.osgi.customer.internal.AccountsAndCommandsTest: 11 tests
+OSGi: com.autocare.osgi.customer.internal.CustomerServiceImplTest: 13 tests
+OSGi: com.autocare.osgi.inventory.internal.InventoryServiceImplTest: 6 tests
+OSGi: com.autocare.osgi.workorder.internal.WorkOrderServiceImplTest: 6 tests
+OSGi total: 44; failures=0; errors=0; skipped=0

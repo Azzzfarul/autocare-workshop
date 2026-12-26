@@ -80,7 +80,7 @@ class WorkOrderServiceTest {
     void assignMechanicRejectsInactiveMechanic() {
         WorkOrder workOrder = WorkOrder.builder().id(1L).vehicle(vehicle).build();
         mechanic.setActive(false);
-        when(workOrderRepository.findById(1L)).thenReturn(Optional.of(workOrder));
+        when(workOrderRepository.lockById(1L)).thenReturn(Optional.of(workOrder));
         when(mechanicRepository.findById(2L)).thenReturn(Optional.of(mechanic));
 
         assertThatThrownBy(() -> workOrderService.assignMechanic(1L, 2L))
@@ -91,7 +91,7 @@ class WorkOrderServiceTest {
     @Test
     void assignMechanicRejectsWhenWorkOrderTerminal() {
         WorkOrder workOrder = WorkOrder.builder().id(1L).vehicle(vehicle).status(WorkOrderStatus.CANCELLED).build();
-        when(workOrderRepository.findById(1L)).thenReturn(Optional.of(workOrder));
+        when(workOrderRepository.lockById(1L)).thenReturn(Optional.of(workOrder));
         when(mechanicRepository.findById(2L)).thenReturn(Optional.of(mechanic));
 
         assertThatThrownBy(() -> workOrderService.assignMechanic(1L, 2L))
@@ -101,7 +101,7 @@ class WorkOrderServiceTest {
     @Test
     void addItemAttachesSnapshotPricedLineToWorkOrder() {
         WorkOrder workOrder = WorkOrder.builder().id(1L).vehicle(vehicle).build();
-        when(workOrderRepository.findById(1L)).thenReturn(Optional.of(workOrder));
+        when(workOrderRepository.lockById(1L)).thenReturn(Optional.of(workOrder));
         when(serviceTypeRepository.findById(3L)).thenReturn(Optional.of(serviceType));
 
         WorkOrder result = workOrderService.addItem(1L, new AddItemRequest(3L, 3));
@@ -112,8 +112,10 @@ class WorkOrderServiceTest {
 
     @Test
     void changeStatusDelegatesToEntityStateMachine() {
-        WorkOrder workOrder = WorkOrder.builder().id(1L).vehicle(vehicle).mechanic(mechanic).build();
-        when(workOrderRepository.findById(1L)).thenReturn(Optional.of(workOrder));
+        WorkOrder workOrder = WorkOrder.builder().id(1L).vehicle(vehicle).build();
+        workOrder.assign(mechanic);
+        var flow = workOrder.getWorkflow(); flow.quote("Service",new BigDecimal("45"),"GENERAL");flow.decide(1,1,true);workOrder.applyWorkflow(flow);
+        when(workOrderRepository.lockById(1L)).thenReturn(Optional.of(workOrder));
 
         WorkOrder result = workOrderService.changeStatus(1L, WorkOrderStatus.IN_PROGRESS);
 

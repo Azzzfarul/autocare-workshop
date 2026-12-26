@@ -11,3 +11,6 @@ bin/
 *.log
 HELP.md
 graphify-out/
+
+# Local integration logs contain runtime details; keep the reproducible scripts.
+verification/*.log

@@ -40,6 +40,7 @@ public class WorkOrderItem {
     private BigDecimal lineTotal;
 
     public static WorkOrderItem of(ServiceType serviceType, int quantity) {
+        if (quantity < 1 || quantity > 100) throw new rs.milutinovic.carservice.common.exception.InvalidStateException("Quantity must be between 1 and 100");
         WorkOrderItem item = new WorkOrderItem();
         item.serviceType = serviceType;
         item.quantity = quantity;

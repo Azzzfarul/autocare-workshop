@@ -23,6 +23,7 @@ public class AccountDataSeeder {
     private final CustomerRepository customerRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @org.springframework.core.annotation.Order(0)
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void seed() {

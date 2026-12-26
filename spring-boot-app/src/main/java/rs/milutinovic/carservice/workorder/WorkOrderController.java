@@ -17,10 +17,11 @@ import java.net.URI;
 @RestController
 @RequestMapping("/api/work-orders")
 @RequiredArgsConstructor
-@Tag(name = "Work Orders", description = "RECEIVED -> IN_PROGRESS -> COMPLETED/CANCELLED status workflow")
+@Tag(name = "Work Orders", description = "Quotation approval, mechanic allocation, time tracking and independent QC")
 public class WorkOrderController {
 
     private final WorkOrderService workOrderService;
+    private final WorkflowActors actors;
 
     @PostMapping
     @Operation(summary = "Open a work order", description = "Created in RECEIVED status.")
@@ -31,8 +32,10 @@ public class WorkOrderController {
     }
 
     @GetMapping("/{id}")
-    public WorkOrderResponse getById(@PathVariable Long id) {
-        return WorkOrderResponse.from(workOrderService.getById(id));
+    public WorkOrderResponse getById(@PathVariable Long id, java.security.Principal principal) {
+        WorkOrder order = workOrderService.getById(id);
+        actors.requireVisible(order, principal);
+        return WorkOrderResponse.from(order);
     }
 
     @GetMapping
@@ -60,8 +63,9 @@ public class WorkOrderController {
 
     @PostMapping("/{id}/status")
     @Operation(summary = "Advance the status state machine",
-            description = "422 on an illegal transition, a missing mechanic before IN_PROGRESS, or no items before COMPLETED.")
-    public WorkOrderResponse changeStatus(@PathVariable Long id, @Valid @RequestBody ChangeStatusRequest request) {
+            description = "Approval and assignment are required before IN_PROGRESS; COMPLETED requires independent quality-check action.")
+    public WorkOrderResponse changeStatus(@PathVariable Long id, @Valid @RequestBody ChangeStatusRequest request, java.security.Principal principal) {
+        if (request.status() == WorkOrderStatus.QUALITY_CHECK) actors.requireAssigned(workOrderService.getById(id), principal);
         return WorkOrderResponse.from(workOrderService.changeStatus(id, request.status()));
     }
 }

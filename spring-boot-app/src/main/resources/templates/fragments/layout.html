@@ -33,6 +33,7 @@
             </ul>
             <ul class="navbar-nav me-auto" sec:authorize="hasRole('CUSTOMER')">
                 <li class="nav-item"><a class="nav-link" th:href="@{/my}">My AutoCare</a></li>
+                <li class="nav-item"><a class="nav-link" th:href="@{/my/work-orders}">My work orders</a></li>
             </ul>
             <div class="d-flex align-items-center gap-2" sec:authorize="isAuthenticated()">
                 <span class="navbar-text" sec:authentication="name">user@example.com</span>

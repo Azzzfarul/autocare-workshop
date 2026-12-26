@@ -28,6 +28,7 @@ public class WorkOrderService {
 
     @Transactional
     public WorkOrder create(CreateWorkOrderRequest request) {
+        if (request.notes() != null && request.notes().length() > 1000) throw new InvalidStateException("Notes must not exceed 1000 characters");
         Vehicle vehicle = vehicleRepository.findById(request.vehicleId())
                 .orElseThrow(() -> new ResourceNotFoundException("Vehicle", request.vehicleId()));
         WorkOrder workOrder = WorkOrder.builder()
@@ -50,7 +51,8 @@ public class WorkOrderService {
 
     @Transactional
     public WorkOrder assignMechanic(Long workOrderId, Long mechanicId) {
-        WorkOrder workOrder = getById(workOrderId);
+        WorkOrder workOrder = workOrderRepository.lockById(workOrderId)
+                .orElseThrow(() -> new ResourceNotFoundException("WorkOrder", workOrderId));
         Mechanic mechanic = mechanicRepository.findById(mechanicId)
                 .orElseThrow(() -> new ResourceNotFoundException("Mechanic", mechanicId));
         if (!mechanic.isActive()) {
@@ -60,13 +62,14 @@ public class WorkOrderService {
             throw new InvalidStateException(
                     "Cannot reassign mechanic on work order " + workOrderId + " in status " + workOrder.getStatus());
         }
-        workOrder.setMechanic(mechanic);
+        workOrder.assign(mechanic);
         return workOrder;
     }
 
     @Transactional
     public WorkOrder addItem(Long workOrderId, AddItemRequest request) {
-        WorkOrder workOrder = getById(workOrderId);
+        WorkOrder workOrder = workOrderRepository.lockById(workOrderId)
+                .orElseThrow(() -> new ResourceNotFoundException("WorkOrder", workOrderId));
         ServiceType serviceType = serviceTypeRepository.findById(request.serviceTypeId())
                 .orElseThrow(() -> new ResourceNotFoundException("ServiceType", request.serviceTypeId()));
         workOrder.addItem(WorkOrderItem.of(serviceType, request.quantity()));
@@ -75,7 +78,8 @@ public class WorkOrderService {
 
     @Transactional
     public WorkOrder removeItem(Long workOrderId, Long itemId) {
-        WorkOrder workOrder = getById(workOrderId);
+        WorkOrder workOrder = workOrderRepository.lockById(workOrderId)
+                .orElseThrow(() -> new ResourceNotFoundException("WorkOrder", workOrderId));
         WorkOrderItem item = workOrder.getItems().stream()
                 .filter(i -> i.getId().equals(itemId))
                 .findFirst()
@@ -86,7 +90,8 @@ public class WorkOrderService {
 
     @Transactional
     public WorkOrder changeStatus(Long workOrderId, WorkOrderStatus target) {
-        WorkOrder workOrder = getById(workOrderId);
+        WorkOrder workOrder = workOrderRepository.lockById(workOrderId)
+                .orElseThrow(() -> new ResourceNotFoundException("WorkOrder", workOrderId));
         workOrder.transitionTo(target);
         return workOrder;
     }

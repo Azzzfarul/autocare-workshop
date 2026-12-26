@@ -11,10 +11,14 @@ class WorkOrderStatusTest {
 
     @ParameterizedTest
     @CsvSource({
-            "RECEIVED, IN_PROGRESS, true",
+            "RECEIVED, IN_PROGRESS, false",
+            "RECEIVED, AWAITING_APPROVAL, true",
+            "AWAITING_APPROVAL, IN_PROGRESS, true",
+            "IN_PROGRESS, QUALITY_CHECK, true",
+            "QUALITY_CHECK, COMPLETED, true",
             "RECEIVED, CANCELLED, true",
             "RECEIVED, COMPLETED, false",
-            "IN_PROGRESS, COMPLETED, true",
+            "IN_PROGRESS, COMPLETED, false",
             "IN_PROGRESS, CANCELLED, true",
             "IN_PROGRESS, RECEIVED, false",
             "COMPLETED, IN_PROGRESS, false",

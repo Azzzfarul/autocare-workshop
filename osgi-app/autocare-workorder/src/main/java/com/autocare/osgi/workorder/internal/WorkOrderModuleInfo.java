@@ -8,13 +8,7 @@ import org.osgi.service.component.annotations.Component;
  *
  * <p>Registers this module in the service registry so {@code autocare:modules} lists it.
  *
- * <p>TODO (Dong Mingkang): build your module in this bundle.
- * <ul>
- *   <li>Public service interfaces and model classes go in {@code com.autocare.osgi.workorder.api}.
- *       Add a package-info.java with {@code @Export} and {@code @Version("1.0.0")} so other bundles can use them.</li>
- *   <li>Implementations ({@code @Component} classes) and Gogo commands go in
- *       {@code com.autocare.osgi.workorder.internal}, which is private to this bundle.</li>
- * </ul>
+ * <p>Workflow rules, a public service API and Gogo commands are implemented in this bundle.
  */
 @Component(service = ModuleInfo.class)
 public class WorkOrderModuleInfo implements ModuleInfo {

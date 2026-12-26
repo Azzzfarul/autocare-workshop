@@ -37,6 +37,7 @@ class AppointmentServiceImplTest {
     void setUp() {
         service = new AppointmentServiceImpl();
         service.customers = stubCustomerService();
+        service.workOrders = (plate, name, notes) -> 1001L;
         bay1 = service.addBay("Bay 1", "General");
         bay2 = service.addBay("Bay 2", "Brakes");
     }

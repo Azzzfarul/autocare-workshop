@@ -1,29 +1,17 @@
 package rs.milutinovic.carservice.workorder;
-
 import java.util.Set;
-
 public enum WorkOrderStatus {
-    RECEIVED,
-    IN_PROGRESS,
-    COMPLETED,
-    CANCELLED;
-
-    private static final Set<WorkOrderStatus> RECEIVED_NEXT = Set.of(IN_PROGRESS, CANCELLED);
-    private static final Set<WorkOrderStatus> IN_PROGRESS_NEXT = Set.of(COMPLETED, CANCELLED);
-
-    /**
-     * Whether moving from this status to {@code target} is a legal transition.
-     * COMPLETED and CANCELLED are terminal: no further transitions are allowed.
-     */
+    RECEIVED, AWAITING_APPROVAL, IN_PROGRESS, QUALITY_CHECK, COMPLETED, CANCELLED;
     public boolean canTransitionTo(WorkOrderStatus target) {
+        if (target == null || isTerminal()) return false;
+        if (target == CANCELLED) return true;
         return switch (this) {
-            case RECEIVED -> RECEIVED_NEXT.contains(target);
-            case IN_PROGRESS -> IN_PROGRESS_NEXT.contains(target);
-            case COMPLETED, CANCELLED -> false;
+            case RECEIVED -> target == AWAITING_APPROVAL;
+            case AWAITING_APPROVAL -> target == IN_PROGRESS;
+            case IN_PROGRESS -> target == QUALITY_CHECK;
+            case QUALITY_CHECK -> Set.of(IN_PROGRESS, COMPLETED).contains(target);
+            default -> false;
         };
     }
-
-    public boolean isTerminal() {
-        return this == COMPLETED || this == CANCELLED;
-    }
+    public boolean isTerminal() { return this == COMPLETED || this == CANCELLED; }
 }

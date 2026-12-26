@@ -19,7 +19,8 @@ public record WorkOrderResponse(
         Instant startedAt,
         Instant completedAt,
         List<WorkOrderItemResponse> items,
-        BigDecimal runningTotal
+        BigDecimal runningTotal,
+        autocare.workflow.Workflow workflow
 ) {
     public static WorkOrderResponse from(WorkOrder wo) {
         List<WorkOrderItemResponse> items = wo.getItems().stream().map(WorkOrderItemResponse::from).toList();
@@ -37,7 +38,8 @@ public record WorkOrderResponse(
                 wo.getStartedAt(),
                 wo.getCompletedAt(),
                 items,
-                total
+                total,
+                wo.getWorkflow()
         );
     }
 }

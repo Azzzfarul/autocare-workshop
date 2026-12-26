@@ -39,7 +39,9 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final AtomicLong baySeq = new AtomicLong(1);
     private final AtomicLong appointmentSeq = new AtomicLong(1);
     private final AtomicLong walkInSeq = new AtomicLong(1);
-    private final AtomicLong workOrderSeq = new AtomicLong(1001);
+    @Reference(cardinality=org.osgi.service.component.annotations.ReferenceCardinality.OPTIONAL,
+        policy=org.osgi.service.component.annotations.ReferencePolicy.DYNAMIC)
+    volatile com.autocare.osgi.appointment.api.WorkOrderCreation workOrders;
 
     private final Map<Long, ServiceBay> bays = new ConcurrentHashMap<>();
     private final Map<Long, Appointment> appointments = new ConcurrentHashMap<>();
@@ -240,7 +242,9 @@ public class AppointmentServiceImpl implements AppointmentService {
             throw new AppointmentException("Appointment is already converted to WO #" + existing.workOrderId() + ".");
         }
 
-        long woId = workOrderSeq.getAndIncrement();
+        var creator = workOrders;
+        if (creator == null) throw new AppointmentException("Work order module is unavailable; appointment was not converted.");
+        long woId = creator.create(existing.vehiclePlate(), existing.serviceName(), existing.notes());
         Appointment converted = new Appointment(
                 existing.id(), existing.customerId(), existing.customerName(),
                 existing.vehiclePlate(), existing.serviceName(),
