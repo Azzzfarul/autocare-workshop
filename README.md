@@ -43,7 +43,7 @@ autocare-workshop/
 | 4. Parts Inventory & Procurement | Yong Yew Sing | `inventory` | `/inventory` | `autocare-inventory` |
 | 5. Billing, Payment & Reports | Neha | `invoice` | `/billing` | `autocare-billing` |
 
-Each module page is a placeholder for now (`<package>/web/*PageController.java`). Replace it with your real pages.
+Module 3 is implemented on this branch. See [the Module 3 implementation and verification guide](docs/MODULE3.md) for work-order pages, customer approval, mechanic duties and OSGi commands. Other module pages follow their owners’ implementation status.
 
 ## What you need
 
@@ -129,3 +129,7 @@ Press `Ctrl+C` to quit.
 3. Commit often with clear messages, for example `Module 2: add reschedule appointment`
 4. Push your branch and open a pull request into `main`. Azfarul reviews and merges.
 5. Make sure `mvnw.cmd test` passes before opening a pull request.
+
+## Module 3 integrated branch
+
+The `module-3-workflow` branch includes the shared workflow rules, Spring account/duty integration, Declarative Services/Gogo implementation, and reproducible runtime checks. See [docs/MODULE3.md](docs/MODULE3.md), [editable diagrams](docs/diagrams), and the [synchronised report snapshot](docs/report/AutoCare-Report-Integrated.pdf). The report snapshot preserves other members’ content as exported; it is not a certification of the whole group submission.
